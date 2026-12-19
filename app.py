@@ -87,6 +87,8 @@ def create_app():
 
     return app
 
+# Exposed at top level for Gunicorn on Render
+app = create_app()
+
 if __name__ == '__main__':
-    app = create_app()
     app.run(debug=True)
