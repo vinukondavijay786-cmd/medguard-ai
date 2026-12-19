@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Patient Records | MEDGUARD AI{% endblock %}
+{% block page_title %}Patient Records{% endblock %}
+
+{% block sidebar_links %}
+<a href="{{ url_for('main.doctor_dashboard') }}" class="nav-link-custom"><i class="bi bi-grid"></i> Dashboard</a>
+<a href="{{ url_for('doctor.appointments_page') }}" class="nav-link-custom"><i class="bi bi-calendar-check"></i> Appointments</a>
+<a href="{{ url_for('doctor.patients_page') }}" class="nav-link-custom active"><i class="bi bi-people"></i> Patient Records</a>
+<a href="{{ url_for('doctor.reports_page') }}" class="nav-link-custom"><i class="bi bi-file-earmark-text"></i> Report Viewer</a>
+{% endblock %}
+
+{% block content %}
+<div class="soft-card">
+    <h6 class="fw-bold mb-3">Assigned Patient Visits ({{ appointments|length }})</h6>
+    {% if appointments %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Patient Name</th>
+                        <th>Email</th>
+                        <th>Appointment Date</th>
+                        <th>Time Slot</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appt in appointments %}
+                    <tr>
+                        <td class="fw-semibold text-primary">{{ appt.patient.user.full_name }}</td>
+                        <td>{{ appt.patient.user.email }}</td>
+                        <td>{{ appt.appointment_date }}</td>
+                        <td>{{ appt.time_slot }}</td>
+                        <td>
+                            {% if appt.status == 'Scheduled' %}
+                                <span class="badge bg-primary">Scheduled</span>
+                            {% elif appt.status == 'Completed' %}
+                                <span class="badge bg-success">Completed</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Cancelled</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ appt.notes or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted small mb-0">No patient records found yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

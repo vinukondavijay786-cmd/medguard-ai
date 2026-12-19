@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Doctor Dashboard | MEDGUARD AI{% endblock %}
+{% block page_title %}Doctor Portal{% endblock %}
+
+{% block sidebar_links %}
+<a href="{{ url_for('main.doctor_dashboard') }}" class="nav-link-custom active"><i class="bi bi-grid"></i> Dashboard</a>
+<a href="{{ url_for('doctor.appointments_page') }}" class="nav-link-custom"><i class="bi bi-calendar-check"></i> Appointments</a>
+<a href="{{ url_for('doctor.patients_page') }}" class="nav-link-custom"><i class="bi bi-people"></i> Patient Records</a>
+<a href="{{ url_for('doctor.reports_page') }}" class="nav-link-custom"><i class="bi bi-file-earmark-text"></i> Report Viewer</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="soft-card">
+            <small class="text-muted">Assigned Appointments</small>
+            <h3 class="fw-bold text-primary mt-1 mb-0">{{ appointments|length }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soft-card">
+            <small class="text-muted">Scheduled</small>
+            <h3 class="fw-bold text-warning mt-1 mb-0">{{ appointments|selectattr('status', 'equalto', 'Scheduled')|list|length }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soft-card">
+            <small class="text-muted">Status</small>
+            <h3 class="fw-bold text-success mt-1 mb-0">Available</h3>
+        </div>
+    </div>
+</div>
+
+<div class="soft-card">
+    <h6 class="fw-bold mb-3">Quick Actions</h6>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('doctor.appointments_page') }}" class="btn btn-primary rounded-pill px-4"><i class="bi bi-calendar-check me-1"></i> Manage Appointments</a>
+        <a href="{{ url_for('doctor.patients_page') }}" class="btn btn-outline-primary rounded-pill px-4"><i class="bi bi-people me-1"></i> View Patient Records</a>
+        <a href="{{ url_for('doctor.reports_page') }}" class="btn btn-outline-primary rounded-pill px-4"><i class="bi bi-file-earmark-text me-1"></i> Open Report Viewer</a>
+    </div>
+</div>
+{% endblock %}

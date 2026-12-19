@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Appointments | MEDGUARD AI{% endblock %}
+{% block page_title %}Doctor Appointments{% endblock %}
+
+{% block sidebar_links %}
+<a href="{{ url_for('main.patient_dashboard') }}" class="nav-link-custom"><i class="bi bi-grid"></i> Dashboard</a>
+<a href="{{ url_for('chat.chatbot_page') }}" class="nav-link-custom"><i class="bi bi-chat-dots"></i> AI Chatbot</a>
+<a href="{{ url_for('reports.reports_page') }}" class="nav-link-custom"><i class="bi bi-file-earmark-medical"></i> Report Analyzer</a>
+<a href="{{ url_for('appointments.patient_appointments') }}" class="nav-link-custom active"><i class="bi bi-calendar-check"></i> Appointments</a>
+<a href="{{ url_for('medicines.medicines_page') }}" class="nav-link-custom"><i class="bi bi-capsule"></i> Medicines</a>
+<a href="{{ url_for('voice_sos.voice_page') }}" class="nav-link-custom"><i class="bi bi-mic"></i> Voice Assistant</a>
+<a href="{{ url_for('voice_sos.emergency_page') }}" class="nav-link-custom"><i class="bi bi-exclamation-triangle text-danger"></i> Emergency SOS</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="soft-card">
+            <h6 class="fw-bold mb-1">Book a New Appointment</h6>
+            <p class="text-muted small mb-3">Select an available doctor and preferred time slot.</p>
+            {% if doctors %}
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Select Doctor</label>
+                    <select name="doctor_id" class="form-select" required>
+                        {% for doc in doctors %}
+                        <option value="{{ doc.id }}">
+                            Dr. {{ doc.user.full_name }} — {{ doc.specialization }} (₹{{ "%.0f"|format(doc.consultation_fee) }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Preferred Date</label>
+                    <input type="date" name="appointment_date" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Time Slot</label>
+                    <select name="time_slot" class="form-select" required>
+                        <option value="09:30 AM">09:30 AM</option>
+                        <option value="11:00 AM">11:00 AM</option>
+                        <option value="02:00 PM">02:00 PM</option>
+                        <option value="04:30 PM">04:30 PM</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Reason for Visit</label>
+                    <input type="text" name="reason" class="form-control" placeholder="e.g., Routine check-up, fever, blood report review">
+                </div>
+                <button type="submit" class="btn btn-primary w-100 rounded-3">
+                    <i class="bi bi-calendar-plus me-1"></i> Book Appointment
+                </button>
+            </form>
+            {% else %}
+            <div class="alert alert-info small mb-0">
+                No doctors are registered yet. Register a Doctor account first to test booking.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="soft-card">
+            <h6 class="fw-bold mb-3">Your Appointments ({{ appointments|length }})</h6>
+            {% if appointments %}
+                {% for appt in appointments %}
+                <div class="p-3 rounded-4 border mb-3" style="background: #f8fbff;">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="fw-bold text-primary mb-1">Dr. {{ appt.doctor.user.full_name }}</h6>
+                            <div class="small text-muted">{{ appt.doctor.specialization }} | {{ appt.appointment_date }} at {{ appt.time_slot }}</div>
+                            <div class="small mt-1"><strong>Reason:</strong> {{ appt.reason }}</div>
+                            {% if appt.notes %}
+                            <div class="small mt-1 text-success"><strong>Doctor Notes:</strong> {{ appt.notes }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="text-end">
+                            {% if appt.status == 'Scheduled' %}
+                                <span class="badge bg-primary mb-2 d-block">Scheduled</span>
+                                <form method="POST" action="{{ url_for('appointments.cancel_appointment', appt_id=appt.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Cancel</button>
+                                </form>
+                            {% elif appt.status == 'Completed' %}
+                                <span class="badge bg-success">Completed</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Cancelled</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-calendar-x fs-1 d-block mb-2 opacity-50"></i>
+                    You have no appointments yet.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Medical Report Analyzer | MEDGUARD AI{% endblock %}
+{% block page_title %}AI Medical Report Analyzer{% endblock %}
+
+{% block sidebar_links %}
+<a href="{{ url_for('main.patient_dashboard') }}" class="nav-link-custom"><i class="bi bi-grid"></i> Dashboard</a>
+<a href="{{ url_for('chat.chatbot_page') }}" class="nav-link-custom"><i class="bi bi-chat-dots"></i> AI Chatbot</a>
+<a href="{{ url_for('reports.reports_page') }}" class="nav-link-custom active"><i class="bi bi-file-earmark-medical"></i> Report Analyzer</a>
+<a href="{{ url_for('appointments.patient_appointments') }}" class="nav-link-custom"><i class="bi bi-calendar-check"></i> Appointments</a>
+<a href="{{ url_for('medicines.medicines_page') }}" class="nav-link-custom"><i class="bi bi-capsule"></i> Medicines</a>
+<a href="{{ url_for('voice_sos.voice_page') }}" class="nav-link-custom"><i class="bi bi-mic"></i> Voice Assistant</a>
+<a href="{{ url_for('voice_sos.emergency_page') }}" class="nav-link-custom"><i class="bi bi-exclamation-triangle text-danger"></i> Emergency SOS</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Upload Form -->
+    <div class="col-lg-5">
+        <div class="soft-card">
+            <h6 class="fw-bold mb-1">Upload PDF Medical Report</h6>
+            <p class="text-muted small mb-3">Upload lab reports (CBC, Sugar, Thyroid, etc.) to get a plain-English AI summary.</p>
+
+            <form method="POST" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Report Title</label>
+                    <input type="text" name="report_title" class="form-control" placeholder="e.g., Complete Blood Count (CBC)" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Select PDF File</label>
+                    <input type="file" name="report_file" class="form-control" accept=".pdf" required>
+                    <small class="text-muted">Maximum file size: 10 MB (PDF only).</small>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 rounded-3">
+                    <i class="bi bi-cloud-arrow-up me-1"></i> Upload & Analyze Report
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Previous Reports & AI Summaries -->
+    <div class="col-lg-7">
+        <div class="soft-card">
+            <h6 class="fw-bold mb-3">Your Analyzed Reports ({{ reports|length }})</h6>
+
+            {% if reports %}
+                {% for report in reports %}
+                <div class="p-3 rounded-4 border mb-3" style="background: #f8fbff;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold text-primary mb-0">
+                            <i class="bi bi-file-earmark-pdf me-1"></i> {{ report.report_title }}
+                        </h6>
+                        <small class="text-muted">{{ report.uploaded_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+                    </div>
+                    <div class="p-3 rounded-3 bg-white border small" style="white-space: pre-wrap;">{{ report.ai_summary }}</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-file-earmark-medical fs-1 d-block mb-2 opacity-50"></i>
+                    No medical reports uploaded yet. Upload your first PDF report to see the AI summary here.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

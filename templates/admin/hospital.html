@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Hospital Management | MEDGUARD AI{% endblock %}
+{% block page_title %}Hospital Management{% endblock %}
+
+{% block sidebar_links %}
+<a href="{{ url_for('main.admin_dashboard') }}" class="nav-link-custom"><i class="bi bi-grid"></i> Overview</a>
+<a href="{{ url_for('admin.hospital_management') }}" class="nav-link-custom active"><i class="bi bi-hospital"></i> Hospital Management</a>
+<a href="{{ url_for('admin.billing_management') }}" class="nav-link-custom"><i class="bi bi-receipt"></i> Billing</a>
+{% endblock %}
+
+{% block content %}
+<div class="soft-card" style="max-width: 750px;">
+    <h6 class="fw-bold mb-1">Update Hospital Details & Bed Capacity</h6>
+    <p class="text-muted small mb-4">Changes made here reflect immediately across the Admin Dashboard and Emergency SOS helpline.</p>
+
+    <form method="POST">
+        <div class="mb-3">
+            <label class="form-label fw-semibold small">Hospital Name</label>
+            <input type="text" name="name" class="form-control" value="{{ hospital.name }}" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold small">Address</label>
+            <input type="text" name="address" class="form-control" value="{{ hospital.address }}" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold small">Emergency Phone</label>
+            <input type="text" name="phone" class="form-control" value="{{ hospital.phone }}" required>
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold small">Total Beds</label>
+                <input type="number" name="total_beds" class="form-control" value="{{ hospital.total_beds }}" min="0" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold small">Available Beds</label>
+                <input type="number" name="available_beds" class="form-control" value="{{ hospital.available_beds }}" min="0" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold small">ICU Beds Available</label>
+                <input type="number" name="icu_available" class="form-control" value="{{ hospital.icu_available }}" min="0" required>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary rounded-3 px-4">
+            <i class="bi bi-save me-1"></i> Save Changes
+        </button>
+    </form>
+</div>
+{% endblock %}

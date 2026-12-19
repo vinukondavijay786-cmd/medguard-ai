@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Patient Dashboard | MEDGUARD AI{% endblock %}
+{% block page_title %}Patient Health Hub{% endblock %}
+
+{% block sidebar_links %}
+<a href="{{ url_for('main.patient_dashboard') }}" class="nav-link-custom active"><i class="bi bi-grid"></i> Dashboard</a>
+<a href="{{ url_for('chat.chatbot_page') }}" class="nav-link-custom"><i class="bi bi-chat-dots"></i> AI Chatbot</a>
+<a href="{{ url_for('reports.reports_page') }}" class="nav-link-custom"><i class="bi bi-file-earmark-medical"></i> Report Analyzer</a>
+<a href="{{ url_for('appointments.patient_appointments') }}" class="nav-link-custom"><i class="bi bi-calendar-check"></i> Appointments</a>
+<a href="{{ url_for('medicines.medicines_page') }}" class="nav-link-custom"><i class="bi bi-capsule"></i> Medicines</a>
+<a href="{{ url_for('voice_sos.voice_page') }}" class="nav-link-custom"><i class="bi bi-mic"></i> Voice Assistant</a>
+<a href="{{ url_for('voice_sos.emergency_page') }}" class="nav-link-custom"><i class="bi bi-exclamation-triangle text-danger"></i> Emergency SOS</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="soft-card"><small class="text-muted">Heart Rate</small><h4 class="fw-bold text-success mt-1 mb-0">72 bpm</h4></div></div>
+    <div class="col-md-3"><div class="soft-card"><small class="text-muted">Blood Pressure</small><h4 class="fw-bold text-primary mt-1 mb-0">118/76</h4></div></div>
+    <div class="col-md-3"><div class="soft-card"><small class="text-muted">SpO2</small><h4 class="fw-bold text-info mt-1 mb-0">99%</h4></div></div>
+    <div class="col-md-3"><div class="soft-card"><small class="text-muted">Blood Sugar</small><h4 class="fw-bold text-warning mt-1 mb-0">92 mg/dL</h4></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-7">
+        <div class="soft-card h-100">
+            <h6 class="fw-bold mb-3">Upcoming Appointments ({{ appointments|length }})</h6>
+            {% if appointments %}
+                {% for appt in appointments %}
+                    <div class="p-3 rounded-3 bg-light mb-2">
+                        <strong>{{ appt.appointment_date }}</strong> at {{ appt.time_slot }} — <span class="badge bg-primary">{{ appt.status }}</span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted small mb-0">No upcoming appointments scheduled.</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="soft-card h-100">
+            <h6 class="fw-bold mb-3 text-danger">Emergency Assistant</h6>
+            <a href="{{ url_for('voice_sos.emergency_page') }}" class="btn sos-btn w-100 py-3 mb-3">
+                <i class="bi bi-telephone-fill me-2"></i> EMERGENCY SOS (108)
+            </a>
+            <p class="text-muted small mb-0">Uploaded Medical Reports: <strong>{{ reports|length }}</strong></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

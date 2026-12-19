@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Report Viewer | MEDGUARD AI{% endblock %}
+{% block page_title %}Patient Report Viewer{% endblock %}
+
+{% block sidebar_links %}
+<a href="{{ url_for('main.doctor_dashboard') }}" class="nav-link-custom"><i class="bi bi-grid"></i> Dashboard</a>
+<a href="{{ url_for('doctor.appointments_page') }}" class="nav-link-custom"><i class="bi bi-calendar-check"></i> Appointments</a>
+<a href="{{ url_for('doctor.patients_page') }}" class="nav-link-custom"><i class="bi bi-people"></i> Patient Records</a>
+<a href="{{ url_for('doctor.reports_page') }}" class="nav-link-custom active"><i class="bi bi-file-earmark-text"></i> Report Viewer</a>
+{% endblock %}
+
+{% block content %}
+<div class="soft-card">
+    <h6 class="fw-bold mb-3">Uploaded Reports of Assigned Patients ({{ reports|length }})</h6>
+    {% if reports %}
+        {% for report in reports %}
+        <div class="p-3 rounded-4 border mb-3" style="background: #f8fbff;">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <h6 class="fw-bold text-primary mb-0">
+                        <i class="bi bi-file-earmark-pdf me-1"></i> {{ report.report_title }}
+                    </h6>
+                    <small class="text-muted">Patient: <strong>{{ report.patient.user.full_name }}</strong></small>
+                </div>
+                <small class="text-muted">{{ report.uploaded_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+            </div>
+            <div class="p-3 rounded-3 bg-white border small" style="white-space: pre-wrap;">{{ report.ai_summary }}</div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-file-earmark-medical fs-1 d-block mb-2 opacity-50"></i>
+            No medical reports uploaded by your assigned patients yet.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

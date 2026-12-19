@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Emergency SOS | MEDGUARD AI{% endblock %}
+{% block page_title %}Emergency SOS & Contacts{% endblock %}
+
+{% block sidebar_links %}
+<a href="{{ url_for('main.patient_dashboard') }}" class="nav-link-custom"><i class="bi bi-grid"></i> Dashboard</a>
+<a href="{{ url_for('chat.chatbot_page') }}" class="nav-link-custom"><i class="bi bi-chat-dots"></i> AI Chatbot</a>
+<a href="{{ url_for('reports.reports_page') }}" class="nav-link-custom"><i class="bi bi-file-earmark-medical"></i> Report Analyzer</a>
+<a href="{{ url_for('appointments.patient_appointments') }}" class="nav-link-custom"><i class="bi bi-calendar-check"></i> Appointments</a>
+<a href="{{ url_for('medicines.medicines_page') }}" class="nav-link-custom"><i class="bi bi-capsule"></i> Medicines</a>
+<a href="{{ url_for('voice_sos.voice_page') }}" class="nav-link-custom"><i class="bi bi-mic"></i> Voice Assistant</a>
+<a href="{{ url_for('voice_sos.emergency_page') }}" class="nav-link-custom active"><i class="bi bi-exclamation-triangle text-danger"></i> Emergency SOS</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- SOS Trigger Panel -->
+    <div class="col-lg-5">
+        <div class="soft-card border-danger-subtle mb-4" style="background: #fef2f2;">
+            <h5 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-octagon-fill me-2"></i>Immediate Emergency Help</h5>
+            <p class="small text-dark mb-3">In case of chest pain, severe bleeding, breathing difficulty, or unconsciousness, call emergency services immediately.</p>
+            <a href="tel:108" class="btn btn-danger w-100 py-3 fw-bold rounded-3 mb-2">
+                <i class="bi bi-telephone-fill me-2"></i> CALL AMBULANCE (108)
+            </a>
+            <a href="tel:112" class="btn btn-outline-danger w-100 py-2 fw-semibold rounded-3">
+                <i class="bi bi-shield-exclamation me-2"></i> National Emergency (112)
+            </a>
+        </div>
+
+        <div class="soft-card">
+            <h6 class="fw-bold mb-2">Hospital Helpline</h6>
+            <p class="small text-muted mb-1"><strong>{{ hospital.name if hospital else 'MedGuard Central Hospital' }}</strong></p>
+            <p class="small text-muted mb-0">{{ hospital.address if hospital else 'Kakinada, Andhra Pradesh' }} | Phone: <strong>{{ hospital.phone if hospital else '108' }}</strong></p>
+        </div>
+    </div>
+
+    <!-- Emergency Contacts CRUD -->
+    <div class="col-lg-7">
+        <div class="soft-card mb-4">
+            <h6 class="fw-bold mb-3">Add Emergency Contact</h6>
+            <form method="POST" class="row g-2">
+                <div class="col-md-4">
+                    <input type="text" name="contact_name" class="form-control" placeholder="Full Name" required>
+                </div>
+                <div class="col-md-4">
+                    <input type="text" name="relationship" class="form-control" placeholder="Relationship (e.g., Father)" required>
+                </div>
+                <div class="col-md-4">
+                    <input type="tel" name="phone_number" class="form-control" placeholder="Phone Number" required>
+                </div>
+                <div class="col-12 mt-3">
+                    <button type="submit" class="btn btn-primary rounded-3">
+                        <i class="bi bi-person-plus me-1"></i> Save Emergency Contact
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="soft-card">
+            <h6 class="fw-bold mb-3">Saved Emergency Contacts ({{ contacts|length }})</h6>
+            {% if contacts %}
+                {% for c in contacts %}
+                <div class="p-3 rounded-4 border mb-2 d-flex justify-content-between align-items-center" style="background: #f8fbff;">
+                    <div>
+                        <div class="fw-bold">{{ c.contact_name }} <span class="badge bg-primary-subtle text-primary ms-1">{{ c.relationship }}</span></div>
+                        <small class="text-muted"><i class="bi bi-telephone me-1"></i>{{ c.phone_number }}</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="tel:{{ c.phone_number }}" class="btn btn-sm btn-success rounded-pill px-3">Call</a>
+                        <form method="POST" action="{{ url_for('voice_sos.delete_contact', contact_id=c.id) }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Remove</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted small mb-0">No emergency contacts saved yet. Add a family member or close friend above.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

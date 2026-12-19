@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Voice Assistant | MEDGUARD AI{% endblock %}
+{% block page_title %}AI Voice Health Assistant{% endblock %}
+
+{% block sidebar_links %}
+<a href="{{ url_for('main.patient_dashboard') }}" class="nav-link-custom"><i class="bi bi-grid"></i> Dashboard</a>
+<a href="{{ url_for('chat.chatbot_page') }}" class="nav-link-custom"><i class="bi bi-chat-dots"></i> AI Chatbot</a>
+<a href="{{ url_for('reports.reports_page') }}" class="nav-link-custom"><i class="bi bi-file-earmark-medical"></i> Report Analyzer</a>
+<a href="{{ url_for('appointments.patient_appointments') }}" class="nav-link-custom"><i class="bi bi-calendar-check"></i> Appointments</a>
+<a href="{{ url_for('medicines.medicines_page') }}" class="nav-link-custom"><i class="bi bi-capsule"></i> Medicines</a>
+<a href="{{ url_for('voice_sos.voice_page') }}" class="nav-link-custom active"><i class="bi bi-mic"></i> Voice Assistant</a>
+<a href="{{ url_for('voice_sos.emergency_page') }}" class="nav-link-custom"><i class="bi bi-exclamation-triangle text-danger"></i> Emergency SOS</a>
+{% endblock %}
+
+{% block content %}
+<div class="soft-card text-center py-5" style="max-width: 750px;">
+    <div class="mb-4">
+        <button id="micBtn" class="btn btn-primary rounded-circle shadow" style="width: 110px; height: 110px; font-size: 40px;">
+            <i class="bi bi-mic-fill"></i>
+        </button>
+    </div>
+    <h5 class="fw-bold mb-1" id="statusText">Tap the microphone and speak your health question</h5>
+    <p class="text-muted small mb-4">Works best in Google Chrome or Microsoft Edge (English).</p>
+
+    <div class="text-start mx-auto" style="max-width: 620px;">
+        <div class="p-3 rounded-4 border mb-3" style="background: #f8fbff;">
+            <div class="small fw-semibold text-muted mb-1">You said:</div>
+            <div id="transcriptBox" class="fw-medium">Waiting for speech...</div>
+        </div>
+        <div class="p-3 rounded-4 border" style="background: #ffffff;">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small fw-semibold text-primary">MEDGUARD AI Response:</span>
+                <button id="stopSpeakBtn" class="btn btn-sm btn-outline-secondary rounded-pill d-none">
+                    <i class="bi bi-volume-mute"></i> Stop Audio
+                </button>
+            </div>
+            <div id="replyBox" style="white-space: pre-wrap;">Your AI response will appear and play here.</div>
+        </div>
+    </div>
+</div>
+
+<script>
+const micBtn = document.getElementById('micBtn');
+const statusText = document.getElementById('statusText');
+const transcriptBox = document.getElementById('transcriptBox');
+const replyBox = document.getElementById('replyBox');
+const stopSpeakBtn = document.getElementById('stopSpeakBtn');
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (!SpeechRecognition) {
+    statusText.textContent = 'Speech recognition is not supported in this browser. Please use Chrome or Edge.';
+    micBtn.disabled = true;
+} else {
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+
+    micBtn.addEventListener('click', () => {
+        window.speechSynthesis.cancel();
+        recognition.start();
+        micBtn.classList.replace('btn-primary', 'btn-danger');
+        statusText.textContent = 'Listening... Speak now.';
+    });
+
+    recognition.onresult = async (event) => {
+        const text = event.results[0][0].transcript;
+        transcriptBox.textContent = text;
+        micBtn.classList.replace('btn-danger', 'btn-primary');
+        statusText.textContent = 'Thinking...';
+        replyBox.textContent = 'Processing your question...';
+
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            });
+            const data = await res.json();
+            const reply = data.reply || 'No response received.';
+            replyBox.textContent = reply;
+            statusText.textContent = 'Tap the microphone to ask another question';
+
+            // Read AI response aloud
+            const cleanSpeech = reply.replace(/[*#_]/g, '');
+            const utterance = new SpeechSynthesisUtterance(cleanSpeech);
+            utterance.lang = 'en-US';
+            stopSpeakBtn.classList.remove('d-none');
+            utterance.onend = () => stopSpeakBtn.classList.add('d-none');
+            window.speechSynthesis.speak(utterance);
+        } catch (err) {
+            replyBox.textContent = 'Connection error. Please make sure the server is running.';
+            statusText.textContent = 'Error occurred. Try again.';
+        }
+    };
+
+    recognition.onerror = () => {
+        micBtn.classList.replace('btn-danger', 'btn-primary');
+        statusText.textContent = 'Could not hear clearly. Please tap the microphone and try again.';
+    };
+
+    recognition.onend = () => {
+        micBtn.classList.replace('btn-danger', 'btn-primary');
+    };
+}
+
+stopSpeakBtn.addEventListener('click', () => {
+    window.speechSynthesis.cancel();
+    stopSpeakBtn.classList.add('d-none');
+});
+</script>
+{% endblock %}
