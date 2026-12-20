@@ -1,13 +1,14 @@
 import io
 import os
-import json
 import re
+import json
+import uuid
 from datetime import datetime
 from xml.sax.saxutils import escape
 
 from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file
 from flask_login import login_required, current_user
-from models import Appointment, MedicalReport
+from models import db, Appointment, MedicalReport
 
 try:
     from reportlab.lib.pagesizes import A4
@@ -33,6 +34,9 @@ except ImportError:
 
 doctor_bp = Blueprint('doctor', __name__, url_prefix='/doctor')
 
+UPLOAD_DIR = os.path.join(os.getcwd(), 'uploads')
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
 
 def is_doctor():
     return (
@@ -40,6 +44,18 @@ def is_doctor():
         and current_user.role == 'doctor'
         and current_user.doctor_profile is not None
     )
+
+
+def get_active_appointments(doctor_id):
+    all_appts = (
+        Appointment.query.filter_by(doctor_id=doctor_id)
+        .order_by(Appointment.appointment_date.desc())
+        .all()
+    )
+    return [
+        a for a in all_appts
+        if (getattr(a, 'status', '') or '').lower() not in ('cancelled', 'rejected')
+    ]
 
 
 @doctor_bp.route('/appointments')
@@ -66,11 +82,8 @@ def patients_page():
         return redirect(url_for('main.dashboard_redirect'))
 
     doctor = current_user.doctor_profile
-    appointments = (
-        Appointment.query.filter_by(doctor_id=doctor.id)
-        .order_by(Appointment.appointment_date.desc())
-        .all()
-    )
+    # Appointment pettina patients details matrame
+    appointments = get_active_appointments(doctor.id)
     return render_template('doctor/patients.html', appointments=appointments)
 
 
@@ -82,10 +95,9 @@ def reports_page():
         return redirect(url_for('main.dashboard_redirect'))
 
     doctor = current_user.doctor_profile
-    patient_ids = {
-        appt.patient_id
-        for appt in Appointment.query.filter_by(doctor_id=doctor.id).all()
-    }
+    active_appts = get_active_appointments(doctor.id)
+    patient_ids = {appt.patient_id for appt in active_appts}
+
     reports = (
         MedicalReport.query.filter(MedicalReport.patient_id.in_(patient_ids))
         .order_by(MedicalReport.uploaded_at.desc())
@@ -103,22 +115,34 @@ def view_report_file(report_id):
         flash('Access restricted to doctors only.', 'danger')
         return redirect(url_for('main.dashboard_redirect'))
 
+    doctor = current_user.doctor_profile
     report = MedicalReport.query.get_or_404(report_id)
+
+    # Active appointment undo ledho verify cheyali
+    active_appts = get_active_appointments(doctor.id)
+    if report.patient_id not in {a.patient_id for a in active_appts}:
+        flash('No active appointment found with this patient.', 'danger')
+        return redirect(url_for('doctor.reports_page'))
+
     raw_path = (report.file_path or '').strip()
     if not raw_path:
         flash('No file attached to this report.', 'warning')
         return redirect(url_for('doctor.reports_page'))
 
-    file_path = os.path.normpath(raw_path)
-    if not os.path.isabs(file_path):
-        file_path = os.path.join(os.getcwd(), file_path.lstrip('/\\'))
-
-    if not os.path.exists(file_path):
+    filename = os.path.basename(raw_path.replace('\\', '/'))
+    candidates = [
+        raw_path,
+        os.path.join(os.getcwd(), raw_path.lstrip('/\\')),
+        os.path.join(UPLOAD_DIR, filename),
+        os.path.join(os.getcwd(), 'static', 'uploads', filename),
+    ]
+    found_path = next((p for p in candidates if os.path.isfile(p)), None)
+    if not found_path:
         flash('Report file not found on server.', 'danger')
         return redirect(url_for('doctor.reports_page'))
 
     as_download = request.args.get('download') == '1'
-    return send_file(file_path, as_attachment=as_download)
+    return send_file(found_path, as_attachment=as_download)
 
 
 @doctor_bp.route('/generate-report', methods=['GET', 'POST'])
@@ -128,11 +152,23 @@ def generate_ai_report():
         flash('Access restricted to doctors only.', 'danger')
         return redirect(url_for('main.dashboard_redirect'))
 
+    doctor = current_user.doctor_profile
+    active_appts = get_active_appointments(doctor.id)
+
+    # Unique appointed patients list for dropdown
+    seen = set()
+    appointed_patients = []
+    for appt in active_appts:
+        if appt.patient_id not in seen and appt.patient:
+            seen.add(appt.patient_id)
+            appointed_patients.append(appt.patient)
+
     if request.method == 'POST':
         if not REPORTLAB_AVAILABLE:
             flash('PDF generator (reportlab) is not installed on the server.', 'danger')
             return redirect(url_for('doctor.generate_ai_report'))
 
+        selected_patient_id = request.form.get('patient_id', type=int)
         patient_name = (request.form.get('patient_name') or 'Patient').strip()
         age = (request.form.get('age') or 'N/A').strip()
         record_id = (
@@ -203,51 +239,30 @@ Respond ONLY with valid JSON:
         styles = getSampleStyleSheet()
 
         title_style = ParagraphStyle(
-            'Title',
-            parent=styles['Heading1'],
-            fontSize=18,
-            textColor=colors.HexColor('#1d4ed8'),
-            spaceAfter=2,
+            'Title', parent=styles['Heading1'], fontSize=18,
+            textColor=colors.HexColor('#1d4ed8'), spaceAfter=2,
         )
         sub_style = ParagraphStyle(
-            'Sub',
-            parent=styles['Normal'],
-            fontSize=10,
-            textColor=colors.HexColor('#64748b'),
-            spaceAfter=14,
+            'Sub', parent=styles['Normal'], fontSize=10,
+            textColor=colors.HexColor('#64748b'), spaceAfter=14,
         )
         sec_style = ParagraphStyle(
-            'Sec',
-            parent=styles['Heading2'],
-            fontSize=11,
-            textColor=colors.HexColor('#0f172a'),
-            spaceBefore=12,
-            spaceAfter=6,
+            'Sec', parent=styles['Heading2'], fontSize=11,
+            textColor=colors.HexColor('#0f172a'), spaceBefore=12, spaceAfter=6,
         )
         body_style = ParagraphStyle(
-            'Body',
-            parent=styles['Normal'],
-            fontSize=10.5,
-            textColor=colors.HexColor('#1e293b'),
-            leading=15,
+            'Body', parent=styles['Normal'], fontSize=10.5,
+            textColor=colors.HexColor('#1e293b'), leading=15,
         )
         note_style = ParagraphStyle(
-            'Note',
-            parent=styles['Normal'],
-            fontSize=8.5,
-            textColor=colors.HexColor('#64748b'),
-            spaceBefore=20,
+            'Note', parent=styles['Normal'], fontSize=8.5,
+            textColor=colors.HexColor('#64748b'), spaceBefore=20,
         )
 
         story = [
             Paragraph('CLINICAL REPORT', title_style),
             Paragraph('Outpatient consultation | Generated by MEDGUARD AI', sub_style),
-            HRFlowable(
-                width='100%',
-                thickness=1,
-                color=colors.HexColor('#cbd5e1'),
-                spaceAfter=12,
-            ),
+            HRFlowable(width='100%', thickness=1, color=colors.HexColor('#cbd5e1'), spaceAfter=12),
             Paragraph('PATIENT DETAILS', sec_style),
         ]
 
@@ -255,10 +270,7 @@ Respond ONLY with valid JSON:
             [
                 [
                     Paragraph(f'<b>Patient:</b> {escape(patient_name)}', body_style),
-                    Paragraph(
-                        f"<b>Report date:</b> {datetime.now().strftime('%d %b %Y')}",
-                        body_style,
-                    ),
+                    Paragraph(f"<b>Report date:</b> {datetime.now().strftime('%d %b %Y')}", body_style),
                 ],
                 [
                     Paragraph(f'<b>Age:</b> {escape(age)} years', body_style),
@@ -268,13 +280,11 @@ Respond ONLY with valid JSON:
             colWidths=[250, 250],
         )
         details_table.setStyle(
-            TableStyle(
-                [
-                    ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f8fafc')),
-                    ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
-                    ('PADDING', (0, 0), (-1, -1), 8),
-                ]
-            )
+            TableStyle([
+                ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f8fafc')),
+                ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
+                ('PADDING', (0, 0), (-1, -1), 8),
+            ])
         )
         story.append(details_table)
 
@@ -315,13 +325,37 @@ Respond ONLY with valid JSON:
         )
 
         doc.build(story)
-        buffer.seek(0)
+        pdf_bytes = buffer.getvalue()
         safe_name = re.sub(r'[^a-zA-Z0-9_-]', '_', patient_name)
+        saved_filename = f"{uuid.uuid4().hex}_{safe_name}_clinical_report.pdf"
+        saved_path = os.path.join(UPLOAD_DIR, saved_filename)
+
+        with open(saved_path, 'wb') as f:
+            f.write(pdf_bytes)
+
+        # Patient select chesi unte automatic ga Patient Portal lo save cheyali
+        if selected_patient_id and selected_patient_id in seen:
+            summary_text = (
+                f"Clinical Report by Dr. {current_user.full_name}\n"
+                f"Reason: {ai_data['reason_summary']}\n"
+                f"Assessment: {ai_data['assessment']}\n"
+                f"Follow-up: " + "; ".join(plan_items if isinstance(plan_items, list) else [str(plan_items)])
+            )
+            new_report = MedicalReport(
+                patient_id=selected_patient_id,
+                report_title=f"Clinical Report - {patient_name}",
+                file_path=os.path.join('uploads', saved_filename).replace('\\', '/'),
+                ai_summary=summary_text,
+            )
+            db.session.add(new_report)
+            db.session.commit()
+            flash(f'Report saved and sent to {patient_name}\'s portal!', 'success')
+
         return send_file(
-            buffer,
+            io.BytesIO(pdf_bytes),
             as_attachment=True,
             download_name=f'{safe_name}_clinical_report.pdf',
             mimetype='application/pdf',
         )
 
-    return render_template('doctor/generate_report.html')
+    return render_template('doctor/generate_report.html', appointed_patients=appointed_patients)

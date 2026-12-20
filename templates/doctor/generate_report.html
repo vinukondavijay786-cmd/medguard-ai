@@ -11,10 +11,10 @@
 
 {% block content %}
 <div class="soft-card">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div>
-            <h6 class="fw-bold mb-0">Generate Clinical Report (PDF)</h6>
-            <small class="text-muted">Enter patient vitals & consultation notes — AI formats and downloads a clean clinical PDF.</small>
+            <h6 class="fw-bold mb-0">Generate & Send Clinical Report (PDF)</h6>
+            <small class="text-muted">Select an appointed patient to automatically send the generated report to their Patient Portal.</small>
         </div>
         <a href="{{ url_for('doctor.reports_page') }}" class="btn btn-light border btn-sm rounded-pill px-3">
             <i class="bi bi-arrow-left me-1"></i> Back to Reports
@@ -23,17 +23,27 @@
 
     <form method="POST">
         <div class="row g-3">
-            <div class="col-md-5">
-                <label class="form-label small fw-semibold">Patient Name *</label>
-                <input type="text" name="patient_name" class="form-control" placeholder="e.g., Alex Morgan" required />
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">Send to Appointed Patient</label>
+                <select name="patient_id" id="patientSelect" class="form-select" onchange="fillPatientName()">
+                    <option value="">-- Download only (or select patient) --</option>
+                    {% for p in appointed_patients %}
+                    <option value="{{ p.id }}" data-name="{{ p.user.full_name }}">{{ p.user.full_name }}</option>
+                    {% endfor %}
+                </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">Patient Name *</label>
+                <input type="text" name="patient_name" id="patientNameInput" class="form-control" placeholder="e.g., Alex Morgan" required />
+            </div>
+
+            <div class="col-md-4">
                 <label class="form-label small fw-semibold">Age *</label>
                 <input type="number" name="age" class="form-control" placeholder="e.g., 32" required />
             </div>
-            <div class="col-md-4">
+            <div class="col-md-8">
                 <label class="form-label small fw-semibold">Record ID (optional)</label>
-                <input type="text" name="record_id" class="form-control" placeholder="e.g., SAMPLE-001" />
+                <input type="text" name="record_id" class="form-control" placeholder="e.g., MG-001" />
             </div>
 
             <div class="col-12">
@@ -65,10 +75,21 @@
 
             <div class="col-12 d-flex justify-content-end mt-3">
                 <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
-                    <i class="bi bi-file-earmark-pdf me-1"></i> Generate & Download PDF Report
+                    <i class="bi bi-send me-1"></i> Generate PDF & Send to Patient
                 </button>
             </div>
         </div>
     </form>
 </div>
+
+<script>
+function fillPatientName() {
+    const sel = document.getElementById('patientSelect');
+    const opt = sel.options[sel.selectedIndex];
+    const nameInput = document.getElementById('patientNameInput');
+    if (opt && opt.dataset.name) {
+        nameInput.value = opt.dataset.name;
+    }
+}
+</script>
 {% endblock %}
