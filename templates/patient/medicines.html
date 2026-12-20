@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Medicine Information | MEDGUARD AI{% endblock %}
+{% block title %}Medicines | MEDGUARD AI{% endblock %}
 {% block page_title %}Medicine Information Assistant{% endblock %}
 
 {% block sidebar_links %}
@@ -13,74 +13,258 @@
 {% endblock %}
 
 {% block content %}
-<div class="soft-card mb-4" style="max-width: 900px;">
-    <h6 class="fw-bold mb-1">Search Any Medicine</h6>
-    <p class="text-muted small mb-3">Look up uses, side effects, safety precautions, and interactions for educational awareness.</p>
+<style>
+  .upload-box {
+    border: 2px dashed #93c5fd;
+    background: #f8fbff;
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .upload-box:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+  }
+  #preview-img {
+    max-height: 180px;
+    border-radius: 12px;
+    border: 1px solid #dbeafe;
+    display: none;
+    margin: 12px auto 0;
+  }
+  .med-detail-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    height: 100%;
+  }
+</style>
 
-    <form method="POST" class="d-flex gap-2">
-        <input type="text" name="medicine_name" class="form-control rounded-pill px-4" placeholder="e.g., Paracetamol, Cetirizine, Amoxicillin..." value="{{ search_query }}" required>
-        <button type="submit" class="btn btn-primary rounded-pill px-4">
-            <i class="bi bi-search me-1"></i> Search
-        </button>
-    </form>
+<!-- Search + Image Upload Card -->
+<div class="soft-card mb-4">
+  <h6 class="fw-bold mb-1">Search Any Medicine or Upload Photo</h6>
+  <p class="text-muted small mb-3">
+    Type a medicine name or upload a clear photo of the tablet strip, box, or bottle to get complete details.
+  </p>
 
-    <div class="alert alert-warning py-2 px-3 small rounded-3 mt-3 mb-0">
-        <i class="bi bi-info-circle me-1"></i>
-        <strong>Disclaimer:</strong> This information is for educational purposes only. Always consult a qualified doctor or pharmacist before taking any medication.
+  <!-- Text Search Form -->
+  <form method="POST" action="{{ url_for('medicines.medicines_page') }}" class="row g-2 mb-3">
+    <div class="col-md-9">
+      <input
+        type="text"
+        name="query"
+        value="{{ query }}"
+        class="form-control rounded-pill px-4 py-2"
+        placeholder="e.g., Paracetamol, Cetirizine, Amoxicillin, Dolo 650..."
+        required
+      />
     </div>
+    <div class="col-md-3 d-grid">
+      <button type="submit" class="btn btn-primary rounded-pill fw-semibold py-2">
+        <i class="bi bi-search me-1"></i> Search
+      </button>
+    </div>
+  </form>
+
+  <!-- Image Upload Section -->
+  <div class="upload-box mb-3" onclick="document.getElementById('med-image-input').click()">
+    <i class="bi bi-camera text-primary fs-3 d-block mb-1"></i>
+    <div class="fw-semibold text-primary">Upload Medicine Image (Strip / Box / Bottle)</div>
+    <small class="text-muted">Click here to choose a photo (JPG, PNG)</small>
+    <input type="file" id="med-image-input" accept="image/*" class="d-none" onchange="handleImageSelected(event)" />
+    <img id="preview-img" alt="Medicine preview" />
+  </div>
+
+  <div class="d-flex justify-content-end mb-3">
+    <button id="scan-btn" class="btn btn-success rounded-pill px-4 fw-semibold d-none" onclick="analyzeUploadedImage()">
+      <i class="bi bi-stars me-1"></i> Identify & Explain Medicine
+    </button>
+  </div>
+
+  <div class="alert alert-warning border-0 rounded-4 small mb-0">
+    <i class="bi bi-info-circle me-1"></i>
+    <strong>Disclaimer:</strong> This information is for educational purposes only. Always consult a qualified doctor or pharmacist before taking any medication.
+  </div>
 </div>
 
-{% if found_in_db %}
-<div class="soft-card mb-4" style="max-width: 900px;">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold text-primary mb-0"><i class="bi bi-capsule me-2"></i>{{ found_in_db.name }}</h5>
-        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">Database Record</span>
-    </div>
-    <div class="mb-3">
-        <strong class="small text-muted text-uppercase">Common Uses</strong>
-        <p class="mb-0 mt-1">{{ found_in_db.uses }}</p>
-    </div>
-    <div class="mb-3">
-        <strong class="small text-muted text-uppercase">Common Side Effects</strong>
-        <p class="mb-0 mt-1">{{ found_in_db.side_effects }}</p>
-    </div>
-    <div class="mb-3">
-        <strong class="small text-muted text-uppercase">Safety Precautions</strong>
-        <p class="mb-0 mt-1">{{ found_in_db.safety_info }}</p>
-    </div>
-    {% if found_in_db.interactions %}
-    <div>
-        <strong class="small text-muted text-uppercase">Known Interactions</strong>
-        <p class="mb-0 mt-1">{{ found_in_db.interactions }}</p>
-    </div>
-    {% endif %}
-</div>
-{% elif result_text %}
-<div class="soft-card mb-4" style="max-width: 900px;">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold text-primary mb-0"><i class="bi bi-capsule me-2"></i>{{ search_query }}</h5>
-        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">AI Summary</span>
-    </div>
-    <div class="p-3 rounded-3 border bg-light" style="white-space: pre-wrap;">{{ result_text }}</div>
+<!-- Error Alert -->
+{% if error %}
+<div class="alert alert-danger rounded-4 border-0 shadow-sm mb-4">
+  <i class="bi bi-exclamation-circle me-1"></i> {{ error }}
 </div>
 {% endif %}
 
-{% if common_medicines %}
-<div class="soft-card" style="max-width: 900px;">
-    <h6 class="fw-bold mb-3">Quick Reference Medicines</h6>
+<!-- Result Area (Server Search Result) -->
+<div id="result-container">
+  {% if result %}
+  <div class="soft-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h5 class="fw-bold text-primary mb-0">
+        <i class="bi bi-capsule me-1"></i> {{ result.name }}
+      </h5>
+      <span class="badge bg-primary-subtle text-primary">{{ result.source }}</span>
+    </div>
     <div class="row g-3">
-        {% for med in common_medicines %}
-        <div class="col-md-4">
-            <form method="POST">
-                <input type="hidden" name="medicine_name" value="{{ med.name }}">
-                <button type="submit" class="btn btn-outline-primary w-100 text-start rounded-3 p-3">
-                    <div class="fw-bold">{{ med.name }}</div>
-                    <small class="text-muted text-truncate d-block">{{ med.uses }}</small>
-                </button>
-            </form>
+      <div class="col-md-6">
+        <div class="med-detail-item">
+          <h6 class="fw-bold text-success mb-1"><i class="bi bi-check-circle me-1"></i> Uses</h6>
+          <p class="small mb-0">{{ result.uses }}</p>
         </div>
-        {% endfor %}
+      </div>
+      <div class="col-md-6">
+        <div class="med-detail-item">
+          <h6 class="fw-bold text-primary mb-1"><i class="bi bi-clock-history me-1"></i> General Usage Guidance</h6>
+          <p class="small mb-0">{{ result.how_to_use }}</p>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="med-detail-item">
+          <h6 class="fw-bold text-warning mb-1"><i class="bi bi-exclamation-triangle me-1"></i> Side Effects</h6>
+          <p class="small mb-0">{{ result.side_effects }}</p>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="med-detail-item">
+          <h6 class="fw-bold text-danger mb-1"><i class="bi bi-shield-exclamation me-1"></i> Safety Precautions</h6>
+          <p class="small mb-0">{{ result.safety_info }}</p>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="med-detail-item">
+          <h6 class="fw-bold text-dark mb-1"><i class="bi bi-intersect me-1"></i> Interactions</h6>
+          <p class="small mb-0">{{ result.interactions }}</p>
+        </div>
+      </div>
     </div>
+  </div>
+  {% endif %}
 </div>
-{% endif %}
+
+<!-- Quick Reference Medicines -->
+<div class="soft-card">
+  <h6 class="fw-bold mb-3">Quick Reference Medicines</h6>
+  <div class="row g-3">
+    {% for med in quick_medicines %}
+    <div class="col-md-4">
+      <form method="POST" action="{{ url_for('medicines.medicines_page') }}" class="h-100">
+        <input type="hidden" name="query" value="{{ med.name }}" />
+        <button type="submit" class="btn btn-outline-primary text-start w-100 h-100 rounded-4 p-3">
+          <div class="fw-bold mb-1">{{ med.name }}</div>
+          <small class="text-muted d-block text-truncate">{{ med.uses }}</small>
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+  let selectedFile = null;
+
+  function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.innerText = text || "Not available";
+    return div.innerHTML;
+  }
+
+  function handleImageSelected(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    selectedFile = file;
+
+    const img = document.getElementById("preview-img");
+    img.src = URL.createObjectURL(file);
+    img.style.display = "block";
+    document.getElementById("scan-btn").classList.remove("d-none");
+  }
+
+  async function analyzeUploadedImage() {
+    if (!selectedFile) return;
+
+    const btn = document.getElementById("scan-btn");
+    const container = document.getElementById("result-container");
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Analyzing image...`;
+    container.innerHTML = `
+      <div class="soft-card text-center py-4 mb-4">
+        <div class="spinner-border text-primary mb-2"></div>
+        <div class="fw-semibold text-primary">Reading medicine label and fetching complete details...</div>
+      </div>
+    `;
+
+    const formData = new FormData();
+    formData.append("image", selectedFile);
+
+    try {
+      const res = await fetch("{{ url_for('medicines.analyze_medicine_image') }}", {
+        method: "POST",
+        body: formData
+      });
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        container.innerHTML = `
+          <div class="alert alert-danger rounded-4 border-0 shadow-sm mb-4">
+            <i class="bi bi-exclamation-circle me-1"></i> ${escapeHtml(data.error || "Failed to analyze image.")}
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="soft-card mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h5 class="fw-bold text-primary mb-0">
+                <i class="bi bi-capsule me-1"></i> ${escapeHtml(data.name)}
+              </h5>
+              <span class="badge bg-success-subtle text-success">${escapeHtml(data.source || "AI Image Scan")}</span>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="med-detail-item">
+                  <h6 class="fw-bold text-success mb-1"><i class="bi bi-check-circle me-1"></i> Uses</h6>
+                  <p class="small mb-0">${escapeHtml(data.uses)}</p>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="med-detail-item">
+                  <h6 class="fw-bold text-primary mb-1"><i class="bi bi-clock-history me-1"></i> General Usage Guidance</h6>
+                  <p class="small mb-0">${escapeHtml(data.how_to_use)}</p>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="med-detail-item">
+                  <h6 class="fw-bold text-warning mb-1"><i class="bi bi-exclamation-triangle me-1"></i> Side Effects</h6>
+                  <p class="small mb-0">${escapeHtml(data.side_effects)}</p>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="med-detail-item">
+                  <h6 class="fw-bold text-danger mb-1"><i class="bi bi-shield-exclamation me-1"></i> Safety Precautions</h6>
+                  <p class="small mb-0">${escapeHtml(data.safety_info)}</p>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="med-detail-item">
+                  <h6 class="fw-bold text-dark mb-1"><i class="bi bi-intersect me-1"></i> Interactions</h6>
+                  <p class="small mb-0">${escapeHtml(data.interactions)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    } catch (err) {
+      container.innerHTML = `
+        <div class="alert alert-danger rounded-4 border-0 shadow-sm mb-4">
+          Network error while analyzing image. Please try again.
+        </div>
+      `;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<i class="bi bi-stars me-1"></i> Identify & Explain Medicine`;
+    }
+  }
+</script>
 {% endblock %}

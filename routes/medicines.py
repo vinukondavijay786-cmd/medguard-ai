@@ -1,65 +1,120 @@
 import os
-from dotenv import load_dotenv
-from flask import Blueprint, render_template, request
+import json
+from flask import Blueprint, render_template, request, jsonify
 from flask_login import login_required
-from google import genai
-from google.genai import types
+from PIL import Image
 from models import Medicine
+import google.generativeai as genai
 
-BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-load_dotenv(os.path.join(BASE_DIR, '.env'), override=True)
+medicines_bp = Blueprint("medicines", __name__, url_prefix="/medicines")
 
-medicines_bp = Blueprint('medicines', __name__)
 
-MEDICINE_SYSTEM_INSTRUCTION = (
-    "You are MEDGUARD AI, a reliable medicine information assistant. "
-    "When given a medicine name, provide clear, structured educational information in simple English:\n"
-    "1. Common Uses\n"
-    "2. Common Side Effects\n"
-    "3. Key Safety Information & Precautions\n"
-    "4. Known Drug/Food Interactions\n"
-    "Important safety rule: Never prescribe exact dosages for an individual or tell a user to start/stop "
-    "a prescription medicine. Always end with a brief reminder to consult a doctor or pharmacist."
-)
+def get_gemini_model():
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return None
+    genai.configure(api_key=api_key)
+    return genai.GenerativeModel("gemini-2.5-flash")
 
-@medicines_bp.route('/patient/medicines', methods=['GET', 'POST'])
+
+def parse_ai_json(raw_text):
+    text = (raw_text or "").strip()
+    if text.startswith("```"):
+        text = text.replace("```json", "").replace("```", "").strip()
+    return json.loads(text)
+
+
+@medicines_bp.route("/", methods=["GET", "POST"])
 @login_required
 def medicines_page():
-    search_query = ""
-    result_text = None
-    found_in_db = None
+    quick_medicines = Medicine.query.limit(6).all()
+    query = ""
+    result = None
+    error = None
 
-    if request.method == 'POST':
-        search_query = request.form.get('medicine_name', '').strip()
-        if search_query:
-            found_in_db = Medicine.query.filter(Medicine.name.ilike(f'%{search_query}%')).first()
-
-            if not found_in_db:
-                load_dotenv(os.path.join(BASE_DIR, '.env'), override=True)
-                api_key = os.getenv('GEMINI_API_KEY', '').strip()
-
-                if not api_key or api_key == 'your_actual_gemini_api_key_here':
-                    result_text = "AI API key is not configured yet. Please add GEMINI_API_KEY in your .env file."
+    if request.method == "POST":
+        query = (request.form.get("query") or "").strip()
+        if query:
+            # 1. Check local database first
+            db_med = Medicine.query.filter(Medicine.name.ilike(f"%{query}%")).first()
+            if db_med:
+                result = {
+                    "name": db_med.name,
+                    "source": "Database",
+                    "uses": db_med.uses,
+                    "side_effects": db_med.side_effects,
+                    "safety_info": db_med.safety_info,
+                    "interactions": db_med.interactions,
+                    "how_to_use": "Take strictly as prescribed by your doctor or as directed on the label."
+                }
+            else:
+                # 2. Fallback to Gemini AI for accurate medicine info
+                model = get_gemini_model()
+                if not model:
+                    error = "Medicine not found in database and GEMINI_API_KEY is missing."
                 else:
                     try:
-                        client = genai.Client(api_key=api_key)
-                        response = client.models.generate_content(
-                            model='gemini-3.5-flash-lite',
-                            contents=f"Provide structured educational information about the medicine: {search_query}",
-                            config=types.GenerateContentConfig(
-                                system_instruction=MEDICINE_SYSTEM_INSTRUCTION,
-                                temperature=0.3,
-                            )
-                        )
-                        result_text = response.text
-                    except Exception as e:
-                        result_text = f"Unable to fetch medicine details right now: {str(e)}"
+                        prompt = f"""
+You are a reliable medical information assistant. Provide clear, accurate, easy-to-understand educational details about the medicine: "{query}".
+Respond ONLY with valid JSON (no markdown, no extra text) using these exact keys:
+{{
+  "name": "Full medicine name (generic/brand if applicable)",
+  "uses": "Clear explanation of what it is commonly used for",
+  "how_to_use": "General guidance on taking it safely (do NOT give a personalized prescription)",
+  "side_effects": "Common and rare side effects",
+  "safety_info": "Who should be careful, warnings, pregnancy/liver/kidney cautions",
+  "interactions": "Important drug, food, or alcohol interactions"
+}}
+"""
+                        resp = model.generate_content(prompt)
+                        data = parse_ai_json(resp.text)
+                        data["source"] = "AI Verified Info"
+                        result = data
+                    except Exception:
+                        error = "Could not fetch details for this medicine. Please check the spelling and try again."
 
-    common_medicines = Medicine.query.limit(6).all()
     return render_template(
-        'patient/medicines.html',
-        search_query=search_query,
-        found_in_db=found_in_db,
-        result_text=result_text,
-        common_medicines=common_medicines
+        "patient/medicines.html",
+        quick_medicines=quick_medicines,
+        query=query,
+        result=result,
+        error=error
     )
+
+
+@medicines_bp.route("/analyze-image", methods=["POST"])
+@login_required
+def analyze_medicine_image():
+    if "image" not in request.files:
+        return jsonify({"error": "No image uploaded."}), 400
+
+    file = request.files["image"]
+    if not file or file.filename == "":
+        return jsonify({"error": "Please select a medicine image first."}), 400
+
+    model = get_gemini_model()
+    if not model:
+        return jsonify({"error": "GEMINI_API_KEY is not configured on the server."}), 500
+
+    try:
+        img = Image.open(file.stream).convert("RGB")
+        prompt = """
+Carefully examine this image of a medicine (tablet strip, box, syrup bottle, or label).
+Identify the exact medicine name/active ingredients printed on it.
+If the image is unclear or not a medicine, clearly say so in the "name" field.
+Respond ONLY with valid JSON (no markdown, no extra text) using these exact keys:
+{
+  "name": "Medicine name and strength printed on the pack",
+  "uses": "What this medicine is commonly used for",
+  "how_to_use": "General safe usage guidance (always advise consulting a doctor/pharmacist)",
+  "side_effects": "Common and important side effects",
+  "safety_info": "Warnings, precautions, and who should avoid it",
+  "interactions": "Key drug, food, or alcohol interactions"
+}
+"""
+        resp = model.generate_content([prompt, img])
+        data = parse_ai_json(resp.text)
+        data["source"] = "AI Image Scan"
+        return jsonify(data)
+    except Exception:
+        return jsonify({"error": "Could not read this image. Please upload a clear, well-lit photo of the medicine label."}), 500
