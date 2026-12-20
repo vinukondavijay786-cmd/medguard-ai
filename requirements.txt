@@ -6,3 +6,5 @@ google-genai
 pypdf
 Werkzeug
 gunicorn
+pillow
+google-generativeai
