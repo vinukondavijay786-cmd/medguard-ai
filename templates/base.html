@@ -66,6 +66,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
+      overflow-y: auto;
     }
 
     .nav-link-custom {
@@ -149,28 +150,28 @@
       </a>
 
       <nav class="sidebar-nav">
-        <a href="{{ url_for('main.patient_dashboard') }}" class="nav-link-custom {% if request.endpoint == 'main.patient_dashboard' %}active{% endif %}">
+        <a href="{{ url_for('main.patient_dashboard') }}" class="nav-link-custom {% if request.endpoint == 'main.patient_dashboard' or 'dashboard' in request.path %}active{% endif %}">
           <i class="bi bi-grid"></i> Dashboard
         </a>
-        <a href="{{ url_for('chatbot.chat_page') }}" class="nav-link-custom {% if 'chatbot' in (request.endpoint or '') %}active{% endif %}">
+        <a href="/chat" class="nav-link-custom {% if '/chat' in request.path %}active{% endif %}">
           <i class="bi bi-chat-dots"></i> AI Chatbot
         </a>
-        <a href="{{ url_for('reports.reports_page') }}" class="nav-link-custom {% if 'reports' in (request.endpoint or '') %}active{% endif %}">
+        <a href="/reports" class="nav-link-custom {% if '/reports' in request.path %}active{% endif %}">
           <i class="bi bi-file-earmark-medical"></i> Report Analyzer
         </a>
-        <a href="{{ url_for('appointments.appointments_page') }}" class="nav-link-custom {% if 'appointments' in (request.endpoint or '') %}active{% endif %}">
+        <a href="/appointments" class="nav-link-custom {% if '/appointments' in request.path %}active{% endif %}">
           <i class="bi bi-calendar-check"></i> Appointments
         </a>
-        <a href="{{ url_for('medicines.medicines_page') }}" class="nav-link-custom {% if 'medicines' in (request.endpoint or '') %}active{% endif %}">
+        <a href="/medicines" class="nav-link-custom {% if '/medicines' in request.path %}active{% endif %}">
           <i class="bi bi-capsule"></i> Medicines
         </a>
-        <a href="{{ url_for('voice.voice_page') }}" class="nav-link-custom {% if 'voice' in (request.endpoint or '') %}active{% endif %}">
+        <a href="/voice" class="nav-link-custom {% if '/voice' in request.path %}active{% endif %}">
           <i class="bi bi-mic"></i> Voice Assistant
         </a>
-        <a href="{{ url_for('emergency.sos_page') }}" class="nav-link-custom {% if 'emergency' in (request.endpoint or '') %}active{% endif %}">
+        <a href="/sos" class="nav-link-custom {% if '/sos' in request.path or '/emergency' in request.path %}active{% endif %}">
           <i class="bi bi-exclamation-triangle text-danger"></i> Emergency SOS
         </a>
-        <a href="{{ url_for('hospitals.nearby_hospitals') }}" class="nav-link-custom {% if 'hospitals' in (request.endpoint or '') %}active{% endif %}">
+        <a href="/hospitals" class="nav-link-custom {% if '/hospitals' in request.path %}active{% endif %}">
           <i class="bi bi-hospital"></i> Nearby Hospitals
         </a>
       </nav>
