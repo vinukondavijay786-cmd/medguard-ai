@@ -15,16 +15,43 @@
     {% if reports %}
         {% for report in reports %}
         <div class="p-3 rounded-4 border mb-3" style="background: #f8fbff;">
-            <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
                 <div>
                     <h6 class="fw-bold text-primary mb-0">
-                        <i class="bi bi-file-earmark-pdf me-1"></i> {{ report.report_title }}
+                        <i class="bi bi-file-earmark-pdf me-1"></i> {{ report.report_title or 'Medical Report' }}
                     </h6>
-                    <small class="text-muted">Patient: <strong>{{ report.patient.user.full_name }}</strong></small>
+                    <small class="text-muted">
+                        Patient: <strong>{{ report.patient.user.full_name }}</strong>
+                    </small>
                 </div>
+                {% if report.uploaded_at %}
                 <small class="text-muted">{{ report.uploaded_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+                {% endif %}
             </div>
-            <div class="p-3 rounded-3 bg-white border small" style="white-space: pre-wrap;">{{ report.ai_summary }}</div>
+
+            {% set raw_path = report.file_path or '' %}
+            {% if raw_path %}
+                {% set clean_path = raw_path.replace('\\', '/').lstrip('/') %}
+                {% set file_name = clean_path.split('/')[-1] %}
+                <div class="d-flex align-items-center justify-content-between p-3 rounded-3 bg-white border flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2 text-dark small">
+                        <i class="bi bi-paperclip text-primary fs-5"></i>
+                        <span class="fw-medium">{{ file_name }}</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="/{{ clean_path }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                            <i class="bi bi-eye me-1"></i> View File
+                        </a>
+                        <a href="/{{ clean_path }}" download="{{ file_name }}" class="btn btn-primary btn-sm rounded-pill px-3">
+                            <i class="bi bi-download me-1"></i> Download
+                        </a>
+                    </div>
+                </div>
+            {% else %}
+                <div class="p-3 rounded-3 bg-white border small text-muted">
+                    <i class="bi bi-info-circle me-1"></i> No file attached with this report.
+                </div>
+            {% endif %}
         </div>
         {% endfor %}
     {% else %}
