@@ -1,37 +1,56 @@
 {% extends "base.html" %}
 {% block title %}Nearby Hospitals — MEDGUARD AI{% endblock %}
+{% block page_title %}Nearby Hospitals & Clinics{% endblock %}
+
+{% block sidebar_links %}
+    <a href="{{ url_for('main.dashboard_redirect') }}" class="nav-link-custom">
+        <i class="bi bi-grid"></i> Dashboard
+    </a>
+    <a href="/chat" class="nav-link-custom">
+        <i class="bi bi-robot"></i> AI Health Chat
+    </a>
+    <a href="/reports" class="nav-link-custom">
+        <i class="bi bi-file-earmark-medical"></i> Medical Reports
+    </a>
+    <a href="/medicines" class="nav-link-custom">
+        <i class="bi bi-capsule"></i> Medicines
+    </a>
+    <a href="/appointments" class="nav-link-custom">
+        <i class="bi bi-calendar-check"></i> Appointments
+    </a>
+    <a href="/voice_sos" class="nav-link-custom text-danger">
+        <i class="bi bi-exclamation-triangle"></i> Voice SOS
+    </a>
+{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
 <style>
   .hospitals-header {
-    background: rgba(15, 23, 42, 0.72);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    border-radius: 16px;
-    padding: 20px 24px;
-    backdrop-filter: blur(12px);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #dbeafe;
+    border-radius: 18px;
+    padding: 18px 22px;
+    box-shadow: 0 8px 24px -10px rgba(37, 99, 235, 0.12);
   }
   #hospital-map {
     height: 460px;
     width: 100%;
     border-radius: 16px;
-    border: 2px solid #0ea5e9;
-    box-shadow: 0 0 24px rgba(14, 165, 233, 0.2);
+    border: 2px solid #bfdbfe;
+    box-shadow: 0 8px 24px -10px rgba(37, 99, 235, 0.15);
     z-index: 1;
   }
   .filter-btn {
     border-radius: 999px;
     padding: 6px 14px;
-    font-weight: 500;
-    transition: all 0.2s ease;
+    font-weight: 600;
   }
   .filter-btn.active {
-    background: #0f766e !important;
+    background: #2563eb !important;
     color: #fff !important;
-    border-color: #14b8a6 !important;
-    box-shadow: 0 0 12px rgba(20, 184, 166, 0.4);
+    border-color: #2563eb !important;
   }
   .hospital-list-wrap {
     max-height: 460px;
@@ -39,77 +58,74 @@
     padding-right: 4px;
   }
   .hospital-card {
-    background: rgba(15, 23, 42, 0.78);
-    border: 1px solid rgba(56, 189, 248, 0.3);
+    background: #ffffff;
+    border: 1px solid #dbeafe;
     border-radius: 14px;
-    padding: 16px;
+    padding: 14px 16px;
     margin-bottom: 12px;
-    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 14px -6px rgba(37, 99, 235, 0.1);
     transition: transform 0.15s ease, border-color 0.15s ease;
     cursor: pointer;
   }
   .hospital-card:hover {
     transform: translateY(-2px);
-    border-color: #38bdf8;
+    border-color: #3b82f6;
   }
   .hospital-card.selected {
-    border-color: #14b8a6;
-    box-shadow: 0 0 16px rgba(20, 184, 166, 0.35);
+    border-color: #2563eb;
+    background: #eff6ff;
   }
 </style>
 
-<div class="container py-4">
-  <div class="hospitals-header d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
-    <div>
-      <h2 class="fw-bold mb-1">🏥 Nearby Hospitals & Clinics</h2>
-      <p class="text-muted mb-0" id="status-text">
-        Click <strong>Use My Location</strong> to find real hospitals around you using live GPS &amp; OpenStreetMap.
-      </p>
-    </div>
-    <div class="d-flex flex-wrap gap-2">
-      <button id="locate-btn" class="btn btn-primary fw-semibold px-4" onclick="findHospitals()">
-        📍 Use My Location
-      </button>
-      <a href="tel:108" class="btn btn-danger fw-semibold px-3">
-        🚑 Call 108
-      </a>
-    </div>
+<div class="hospitals-header d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
+  <div>
+    <h5 class="fw-bold mb-1 text-primary">
+      <i class="bi bi-hospital me-1"></i> Nearby Hospitals & Clinics
+    </h5>
+    <p class="text-muted small mb-0" id="status-text">
+      Scanning nearby hospitals automatically...
+    </p>
   </div>
-
-  <!-- Filter Pills -->
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-    <div class="d-flex flex-wrap gap-2">
-      <button class="btn btn-sm btn-outline-info filter-btn active" onclick="filterFacilities('all', this)">All Facilities</button>
-      <button class="btn btn-sm btn-outline-info filter-btn" onclick="filterFacilities('hospital', this)">Hospitals</button>
-      <button class="btn btn-sm btn-outline-info filter-btn" onclick="filterFacilities('clinic', this)">Clinics / PHCs</button>
-      <button class="btn btn-sm btn-outline-info filter-btn" onclick="filterFacilities('pharmacy', this)">Pharmacies</button>
-      <button class="btn btn-sm btn-outline-danger filter-btn" onclick="filterFacilities('emergency', this)">24/7 Emergency</button>
-    </div>
-    <small class="text-muted">Radius: 10 km • Free OpenStreetMap Data</small>
+  <div class="d-flex flex-wrap gap-2">
+    <button id="locate-btn" class="btn btn-primary btn-sm fw-semibold px-3" onclick="findHospitals()">
+      <i class="bi bi-geo-alt-fill me-1"></i> Use My Location
+    </button>
+    <a href="tel:108" class="btn btn-danger btn-sm fw-semibold px-3">
+      <i class="bi bi-telephone-fill me-1"></i> Call 108
+    </a>
   </div>
+</div>
 
-  <div class="row g-4">
-    <!-- Left: Hospital Cards -->
-    <div class="col-lg-5">
-      <div class="hospital-list-wrap" id="hospital-list">
-        <div class="hospital-card text-center py-5">
-          <p class="mb-2 fw-semibold">Ready to scan nearby healthcare facilities</p>
-          <small class="text-muted">Uses Browser GPS + Overpass API (100% Free, No API Key)</small>
-        </div>
+<!-- Filter Pills -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-sm btn-outline-primary filter-btn active" onclick="filterFacilities('all', this)">All Facilities</button>
+    <button class="btn btn-sm btn-outline-primary filter-btn" onclick="filterFacilities('hospital', this)">Hospitals</button>
+    <button class="btn btn-sm btn-outline-primary filter-btn" onclick="filterFacilities('clinic', this)">Clinics / PHCs</button>
+    <button class="btn btn-sm btn-outline-primary filter-btn" onclick="filterFacilities('pharmacy', this)">Pharmacies</button>
+    <button class="btn btn-sm btn-outline-danger filter-btn" onclick="filterFacilities('emergency', this)">24/7 Emergency</button>
+  </div>
+  <small class="text-muted">Radius: 10 km • Free OpenStreetMap Data</small>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="hospital-list-wrap" id="hospital-list">
+      <div class="hospital-card text-center py-4">
+        <p class="mb-1 fw-semibold text-primary">Loading nearby hospitals...</p>
+        <small class="text-muted">Please wait 1–2 seconds</small>
       </div>
     </div>
+  </div>
 
-    <!-- Right: Interactive Map -->
-    <div class="col-lg-7">
-      <div id="hospital-map"></div>
-    </div>
+  <div class="col-lg-7">
+    <div id="hospital-map"></div>
   </div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // Default center: Kakinada, Andhra Pradesh
-  let userLat = 16.9891;
+  let userLat = 16.9891; // Default: Kakinada
   let userLng = 82.2475;
   let allPlaces = [];
   let markerMap = {};
@@ -144,14 +160,12 @@
     const status = document.getElementById("status-text");
     const btn = document.getElementById("locate-btn");
     btn.disabled = true;
-    btn.innerText = "Locating...";
     status.innerText = "Getting your GPS location...";
 
     if (!navigator.geolocation) {
-      status.innerText = "Geolocation not supported. Searching around Kakinada...";
+      status.innerText = "Showing hospitals around Kakinada.";
       fetchOverpass(userLat, userLng);
       btn.disabled = false;
-      btn.innerText = "📍 Use My Location";
       return;
     }
 
@@ -162,31 +176,28 @@
         status.innerText = "Scanning real hospitals within 10 km...";
         fetchOverpass(userLat, userLng);
         btn.disabled = false;
-        btn.innerText = "🔄 Refresh Location";
       },
       () => {
-        status.innerText = "Location access denied — showing facilities around Kakinada.";
+        status.innerText = "Location denied — showing hospitals around Kakinada.";
         fetchOverpass(userLat, userLng);
         btn.disabled = false;
-        btn.innerText = "📍 Use My Location";
       },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 6000 }
     );
   }
 
   async function fetchOverpass(lat, lng) {
     const status = document.getElementById("status-text");
     const container = document.getElementById("hospital-list");
-    container.innerHTML = `<div class="hospital-card text-center py-5">Loading live healthcare facilities...</div>`;
 
-    const radius = 10000; // 10 km
+    const radius = 10000;
     const query = `
       [out:json][timeout:15];
       (
         node["amenity"~"hospital|clinic|pharmacy"](around:${radius},${lat},${lng});
         way["amenity"~"hospital|clinic|pharmacy"](around:${radius},${lat},${lng});
       );
-      out center 30;
+      out center 25;
     `;
 
     map.setView([lat, lng], 13);
@@ -196,7 +207,7 @@
       color: "#ffffff",
       fillColor: "#2563eb",
       fillOpacity: 1
-    }).addTo(markersLayer).bindPopup("<strong>You are here</strong>").openPopup();
+    }).addTo(markersLayer).bindPopup("<strong>You are here</strong>");
 
     try {
       const res = await fetch("https://overpass-api.de/api/interpreter", {
@@ -204,12 +215,9 @@
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: "data=" + encodeURIComponent(query)
       });
-
-      if (!res.ok) {
-        throw new Error("Overpass API returned " + res.status);
-      }
-
+      if (!res.ok) throw new Error("Server busy");
       const data = await res.json();
+
       allPlaces = (data.elements || [])
         .map((el) => {
           const pLat = el.lat || (el.center && el.center.lat);
@@ -234,11 +242,11 @@
       status.innerText = `Found ${allPlaces.length} real facilities within 10 km.`;
       renderPlaces(allPlaces);
     } catch (err) {
-      status.innerText = "Overpass server is temporarily busy. Please try again in a few seconds.";
+      status.innerText = "Map server busy — please click Try Again.";
       container.innerHTML = `
         <div class="hospital-card text-center py-4">
-          <p class="mb-2 text-warning fw-semibold">Could not reach live map server right now.</p>
-          <button class="btn btn-sm btn-outline-info" onclick="fetchOverpass(userLat, userLng)">Try Again</button>
+          <p class="mb-2 text-danger fw-semibold">Live map server is busy right now.</p>
+          <button class="btn btn-sm btn-primary" onclick="fetchOverpass(userLat, userLng)">Try Again</button>
         </div>
       `;
     }
@@ -247,14 +255,9 @@
   function filterFacilities(type, btnEl) {
     document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
     btnEl.classList.add("active");
-
-    if (type === "all") {
-      renderPlaces(allPlaces);
-    } else if (type === "emergency") {
-      renderPlaces(allPlaces.filter((p) => p.emergency));
-    } else {
-      renderPlaces(allPlaces.filter((p) => p.type === type));
-    }
+    if (type === "all") renderPlaces(allPlaces);
+    else if (type === "emergency") renderPlaces(allPlaces.filter((p) => p.emergency));
+    else renderPlaces(allPlaces.filter((p) => p.type === type));
   }
 
   function focusFacility(id, lat, lng) {
@@ -270,7 +273,6 @@
     markersLayer.clearLayers();
     markerMap = {};
 
-    // Re-add user marker
     L.circleMarker([userLat, userLng], {
       radius: 9,
       color: "#ffffff",
@@ -279,58 +281,50 @@
     }).addTo(markersLayer).bindPopup("<strong>You are here</strong>");
 
     if (!list.length) {
-      container.innerHTML = `
-        <div class="hospital-card text-center py-4">
-          No facilities found for this filter within 10 km.
-        </div>
-      `;
+      container.innerHTML = `<div class="hospital-card text-center py-4">No facilities found for this filter.</div>`;
       return;
     }
 
-    container.innerHTML = list
-      .map((p, idx) => {
-        const safeName = escapeHtml(p.name);
-        const safeAddr = escapeHtml(p.address);
-        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
-        const badgeColor =
-          p.type === "hospital"
-            ? "bg-success"
-            : p.type === "pharmacy"
-            ? "bg-info text-dark"
-            : "bg-warning text-dark";
+    container.innerHTML = list.map((p, idx) => {
+      const safeName = escapeHtml(p.name);
+      const safeAddr = escapeHtml(p.address);
+      const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+      const badgeColor =
+        p.type === "hospital" ? "bg-success" : p.type === "pharmacy" ? "bg-info text-dark" : "bg-warning text-dark";
 
-        const marker = L.marker([p.lat, p.lng])
-          .addTo(markersLayer)
-          .bindPopup(
-            `<strong>${safeName}</strong><br>${p.dist} km away<br><a href="${mapsUrl}" target="_blank" rel="noopener">Navigate in Google Maps</a>`
-          );
-        markerMap[p.id] = marker;
+      const marker = L.marker([p.lat, p.lng])
+        .addTo(markersLayer)
+        .bindPopup(`<strong>${safeName}</strong><br>${p.dist} km away<br><a href="${mapsUrl}" target="_blank" rel="noopener">Google Maps Directions</a>`);
+      markerMap[p.id] = marker;
 
-        return `
-          <div class="hospital-card" id="card_${p.id}" onclick="focusFacility('${p.id}', ${p.lat}, ${p.lng})">
-            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-              <div>
-                <span class="badge ${badgeColor} text-uppercase me-1">${escapeHtml(p.type)}</span>
-                ${p.emergency ? '<span class="badge bg-danger">24/7 Emergency</span>' : ""}
-                <h6 class="fw-bold mt-2 mb-1">${idx + 1}. ${safeName}</h6>
-                ${safeAddr ? `<small class="text-muted d-block">${safeAddr}</small>` : ""}
-              </div>
-              <span class="badge bg-secondary">${p.dist} km</span>
+      return `
+        <div class="hospital-card" id="card_${p.id}" onclick="focusFacility('${p.id}', ${p.lat}, ${p.lng})">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <div>
+              <span class="badge ${badgeColor} text-uppercase me-1">${escapeHtml(p.type)}</span>
+              ${p.emergency ? '<span class="badge bg-danger">24/7 Emergency</span>' : ""}
+              <h6 class="fw-bold mt-2 mb-1 text-dark">${idx + 1}. ${safeName}</h6>
+              ${safeAddr ? `<small class="text-muted d-block">${safeAddr}</small>` : ""}
             </div>
-            <div class="d-flex flex-wrap gap-2 mt-3">
-              <a href="${mapsUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-success" onclick="event.stopPropagation()">
-                🗺️ Google Maps Directions
-              </a>
-              ${
-                p.phone
-                  ? `<a href="tel:${escapeHtml(p.phone)}" class="btn btn-sm btn-outline-light" onclick="event.stopPropagation()">📞 ${escapeHtml(p.phone)}</a>`
-                  : `<span class="small text-muted align-self-center">Call to confirm</span>`
-              }
-            </div>
+            <span class="badge bg-primary-subtle text-primary">${p.dist} km</span>
           </div>
-        `;
-      })
-      .join("");
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <a href="${mapsUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-success" onclick="event.stopPropagation()">
+              <i class="bi bi-map me-1"></i> Directions
+            </a>
+            ${
+              p.phone
+                ? `<a href="tel:${escapeHtml(p.phone)}" class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation()"><i class="bi bi-telephone me-1"></i> ${escapeHtml(p.phone)}</a>`
+                : `<span class="small text-muted align-self-center">Call to confirm</span>`
+            }
+          </div>
+        </div>
+      `;
+    }).join("");
   }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    fetchOverpass(userLat, userLng);
+  });
 </script>
 {% endblock %}
