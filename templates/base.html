@@ -143,13 +143,13 @@
   <div class="app-wrapper">
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
-      <a href="{{ url_for('patient.dashboard') if current_user.is_authenticated else '/' }}" class="sidebar-brand">
+      <a href="{{ url_for('main.patient_dashboard') if current_user.is_authenticated else '/' }}" class="sidebar-brand">
         <i class="bi bi-shield-plus fs-4"></i>
         <span>MEDGUARD AI</span>
       </a>
 
       <nav class="sidebar-nav">
-        <a href="{{ url_for('patient.dashboard') }}" class="nav-link-custom {% if request.endpoint == 'patient.dashboard' %}active{% endif %}">
+        <a href="{{ url_for('main.patient_dashboard') }}" class="nav-link-custom {% if request.endpoint == 'main.patient_dashboard' %}active{% endif %}">
           <i class="bi bi-grid"></i> Dashboard
         </a>
         <a href="{{ url_for('chatbot.chat_page') }}" class="nav-link-custom {% if 'chatbot' in (request.endpoint or '') %}active{% endif %}">
