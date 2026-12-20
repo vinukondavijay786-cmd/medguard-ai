@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+{% block title %}Nearby Hospitals — MEDGUARD AI{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+  .hospitals-header {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 16px;
+    padding: 20px 24px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  }
+  #hospital-map {
+    height: 460px;
+    width: 100%;
+    border-radius: 16px;
+    border: 2px solid #0ea5e9;
+    box-shadow: 0 0 24px rgba(14, 165, 233, 0.2);
+    z-index: 1;
+  }
+  .filter-btn {
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+  }
+  .filter-btn.active {
+    background: #0f766e !important;
+    color: #fff !important;
+    border-color: #14b8a6 !important;
+    box-shadow: 0 0 12px rgba(20, 184, 166, 0.4);
+  }
+  .hospital-list-wrap {
+    max-height: 460px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .hospital-card {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+    backdrop-filter: blur(10px);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    cursor: pointer;
+  }
+  .hospital-card:hover {
+    transform: translateY(-2px);
+    border-color: #38bdf8;
+  }
+  .hospital-card.selected {
+    border-color: #14b8a6;
+    box-shadow: 0 0 16px rgba(20, 184, 166, 0.35);
+  }
+</style>
+
+<div class="container py-4">
+  <div class="hospitals-header d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
+    <div>
+      <h2 class="fw-bold mb-1">🏥 Nearby Hospitals & Clinics</h2>
+      <p class="text-muted mb-0" id="status-text">
+        Click <strong>Use My Location</strong> to find real hospitals around you using live GPS &amp; OpenStreetMap.
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button id="locate-btn" class="btn btn-primary fw-semibold px-4" onclick="findHospitals()">
+        📍 Use My Location
+      </button>
+      <a href="tel:108" class="btn btn-danger fw-semibold px-3">
+        🚑 Call 108
+      </a>
+    </div>
+  </div>
+
+  <!-- Filter Pills -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-sm btn-outline-info filter-btn active" onclick="filterFacilities('all', this)">All Facilities</button>
+      <button class="btn btn-sm btn-outline-info filter-btn" onclick="filterFacilities('hospital', this)">Hospitals</button>
+      <button class="btn btn-sm btn-outline-info filter-btn" onclick="filterFacilities('clinic', this)">Clinics / PHCs</button>
+      <button class="btn btn-sm btn-outline-info filter-btn" onclick="filterFacilities('pharmacy', this)">Pharmacies</button>
+      <button class="btn btn-sm btn-outline-danger filter-btn" onclick="filterFacilities('emergency', this)">24/7 Emergency</button>
+    </div>
+    <small class="text-muted">Radius: 10 km • Free OpenStreetMap Data</small>
+  </div>
+
+  <div class="row g-4">
+    <!-- Left: Hospital Cards -->
+    <div class="col-lg-5">
+      <div class="hospital-list-wrap" id="hospital-list">
+        <div class="hospital-card text-center py-5">
+          <p class="mb-2 fw-semibold">Ready to scan nearby healthcare facilities</p>
+          <small class="text-muted">Uses Browser GPS + Overpass API (100% Free, No API Key)</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Interactive Map -->
+    <div class="col-lg-7">
+      <div id="hospital-map"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // Default center: Kakinada, Andhra Pradesh
+  let userLat = 16.9891;
+  let userLng = 82.2475;
+  let allPlaces = [];
+  let markerMap = {};
+
+  const map = L.map("hospital-map").setView([userLat, userLng], 12);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
+
+  const markersLayer = L.layerGroup().addTo(map);
+
+  function calcDistanceKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(lat1 * Math.PI / 180) *
+      Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) ** 2;
+    return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.innerText = text || "";
+    return div.innerHTML;
+  }
+
+  function findHospitals() {
+    const status = document.getElementById("status-text");
+    const btn = document.getElementById("locate-btn");
+    btn.disabled = true;
+    btn.innerText = "Locating...";
+    status.innerText = "Getting your GPS location...";
+
+    if (!navigator.geolocation) {
+      status.innerText = "Geolocation not supported. Searching around Kakinada...";
+      fetchOverpass(userLat, userLng);
+      btn.disabled = false;
+      btn.innerText = "📍 Use My Location";
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        userLat = pos.coords.latitude;
+        userLng = pos.coords.longitude;
+        status.innerText = "Scanning real hospitals within 10 km...";
+        fetchOverpass(userLat, userLng);
+        btn.disabled = false;
+        btn.innerText = "🔄 Refresh Location";
+      },
+      () => {
+        status.innerText = "Location access denied — showing facilities around Kakinada.";
+        fetchOverpass(userLat, userLng);
+        btn.disabled = false;
+        btn.innerText = "📍 Use My Location";
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
+  async function fetchOverpass(lat, lng) {
+    const status = document.getElementById("status-text");
+    const container = document.getElementById("hospital-list");
+    container.innerHTML = `<div class="hospital-card text-center py-5">Loading live healthcare facilities...</div>`;
+
+    const radius = 10000; // 10 km
+    const query = `
+      [out:json][timeout:15];
+      (
+        node["amenity"~"hospital|clinic|pharmacy"](around:${radius},${lat},${lng});
+        way["amenity"~"hospital|clinic|pharmacy"](around:${radius},${lat},${lng});
+      );
+      out center 30;
+    `;
+
+    map.setView([lat, lng], 13);
+    markersLayer.clearLayers();
+    L.circleMarker([lat, lng], {
+      radius: 9,
+      color: "#ffffff",
+      fillColor: "#2563eb",
+      fillOpacity: 1
+    }).addTo(markersLayer).bindPopup("<strong>You are here</strong>").openPopup();
+
+    try {
+      const res = await fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "data=" + encodeURIComponent(query)
+      });
+
+      if (!res.ok) {
+        throw new Error("Overpass API returned " + res.status);
+      }
+
+      const data = await res.json();
+      allPlaces = (data.elements || [])
+        .map((el) => {
+          const pLat = el.lat || (el.center && el.center.lat);
+          const pLng = el.lon || (el.center && el.center.lon);
+          const tags = el.tags || {};
+          const type = tags.amenity || "hospital";
+          return {
+            id: `${el.type}_${el.id}`,
+            name: tags.name || (type === "pharmacy" ? "Local Pharmacy" : "Healthcare Center"),
+            type,
+            lat: pLat,
+            lng: pLng,
+            phone: tags.phone || tags["contact:phone"] || "",
+            address: tags["addr:full"] || tags["addr:street"] || "",
+            emergency: tags.emergency === "yes",
+            dist: calcDistanceKm(lat, lng, pLat, pLng)
+          };
+        })
+        .filter((p) => p.lat && p.lng)
+        .sort((a, b) => parseFloat(a.dist) - parseFloat(b.dist));
+
+      status.innerText = `Found ${allPlaces.length} real facilities within 10 km.`;
+      renderPlaces(allPlaces);
+    } catch (err) {
+      status.innerText = "Overpass server is temporarily busy. Please try again in a few seconds.";
+      container.innerHTML = `
+        <div class="hospital-card text-center py-4">
+          <p class="mb-2 text-warning fw-semibold">Could not reach live map server right now.</p>
+          <button class="btn btn-sm btn-outline-info" onclick="fetchOverpass(userLat, userLng)">Try Again</button>
+        </div>
+      `;
+    }
+  }
+
+  function filterFacilities(type, btnEl) {
+    document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+    btnEl.classList.add("active");
+
+    if (type === "all") {
+      renderPlaces(allPlaces);
+    } else if (type === "emergency") {
+      renderPlaces(allPlaces.filter((p) => p.emergency));
+    } else {
+      renderPlaces(allPlaces.filter((p) => p.type === type));
+    }
+  }
+
+  function focusFacility(id, lat, lng) {
+    document.querySelectorAll(".hospital-card").forEach((c) => c.classList.remove("selected"));
+    const card = document.getElementById("card_" + id);
+    if (card) card.classList.add("selected");
+    map.setView([lat, lng], 15, { animate: true });
+    if (markerMap[id]) markerMap[id].openPopup();
+  }
+
+  function renderPlaces(list) {
+    const container = document.getElementById("hospital-list");
+    markersLayer.clearLayers();
+    markerMap = {};
+
+    // Re-add user marker
+    L.circleMarker([userLat, userLng], {
+      radius: 9,
+      color: "#ffffff",
+      fillColor: "#2563eb",
+      fillOpacity: 1
+    }).addTo(markersLayer).bindPopup("<strong>You are here</strong>");
+
+    if (!list.length) {
+      container.innerHTML = `
+        <div class="hospital-card text-center py-4">
+          No facilities found for this filter within 10 km.
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = list
+      .map((p, idx) => {
+        const safeName = escapeHtml(p.name);
+        const safeAddr = escapeHtml(p.address);
+        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+        const badgeColor =
+          p.type === "hospital"
+            ? "bg-success"
+            : p.type === "pharmacy"
+            ? "bg-info text-dark"
+            : "bg-warning text-dark";
+
+        const marker = L.marker([p.lat, p.lng])
+          .addTo(markersLayer)
+          .bindPopup(
+            `<strong>${safeName}</strong><br>${p.dist} km away<br><a href="${mapsUrl}" target="_blank" rel="noopener">Navigate in Google Maps</a>`
+          );
+        markerMap[p.id] = marker;
+
+        return `
+          <div class="hospital-card" id="card_${p.id}" onclick="focusFacility('${p.id}', ${p.lat}, ${p.lng})">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+              <div>
+                <span class="badge ${badgeColor} text-uppercase me-1">${escapeHtml(p.type)}</span>
+                ${p.emergency ? '<span class="badge bg-danger">24/7 Emergency</span>' : ""}
+                <h6 class="fw-bold mt-2 mb-1">${idx + 1}. ${safeName}</h6>
+                ${safeAddr ? `<small class="text-muted d-block">${safeAddr}</small>` : ""}
+              </div>
+              <span class="badge bg-secondary">${p.dist} km</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <a href="${mapsUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-success" onclick="event.stopPropagation()">
+                🗺️ Google Maps Directions
+              </a>
+              ${
+                p.phone
+                  ? `<a href="tel:${escapeHtml(p.phone)}" class="btn btn-sm btn-outline-light" onclick="event.stopPropagation()">📞 ${escapeHtml(p.phone)}</a>`
+                  : `<span class="small text-muted align-self-center">Call to confirm</span>`
+              }
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+</script>
+{% endblock %}
