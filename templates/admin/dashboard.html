@@ -1,32 +1,45 @@
 {% extends "base.html" %}
 {% block title %}Admin Dashboard | MEDGUARD AI{% endblock %}
-{% block page_title %}Hospital Administration{% endblock %}
+{% block page_title %}Admin Portal{% endblock %}
 
 {% block sidebar_links %}
 <a href="{{ url_for('main.admin_dashboard') }}" class="nav-link-custom active"><i class="bi bi-grid"></i> Overview</a>
-<a href="{{ url_for('admin.hospital_management') }}" class="nav-link-custom"><i class="bi bi-hospital"></i> Hospital Management</a>
-<a href="{{ url_for('admin.billing_management') }}" class="nav-link-custom"><i class="bi bi-receipt"></i> Billing</a>
+<a href="{{ url_for('admin.users_page') }}" class="nav-link-custom"><i class="bi bi-people"></i> Registered Users</a>
 {% endblock %}
 
 {% block content %}
 <div class="row g-3 mb-4">
-    <div class="col-md-3"><div class="soft-card"><small class="text-muted">Total Patients</small><h3 class="fw-bold text-primary mt-1 mb-0">{{ total_patients }}</h3></div></div>
-    <div class="col-md-3"><div class="soft-card"><small class="text-muted">Total Doctors</small><h3 class="fw-bold text-success mt-1 mb-0">{{ total_doctors }}</h3></div></div>
-    <div class="col-md-3"><div class="soft-card"><small class="text-muted">Appointments</small><h3 class="fw-bold text-info mt-1 mb-0">{{ total_appointments }}</h3></div></div>
-    <div class="col-md-3"><div class="soft-card"><small class="text-muted">Available Beds</small><h3 class="fw-bold text-warning mt-1 mb-0">{{ hospital.available_beds if hospital else 0 }}/{{ hospital.total_beds if hospital else 0 }}</h3></div></div>
+    <div class="col-md-4">
+        <div class="soft-card">
+            <small class="text-muted">Total Patients</small>
+            <h3 class="fw-bold text-primary mt-1 mb-0">{{ total_patients }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soft-card">
+            <small class="text-muted">Total Doctors</small>
+            <h3 class="fw-bold text-success mt-1 mb-0">{{ total_doctors }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="soft-card">
+            <small class="text-muted">Appointments</small>
+            <h3 class="fw-bold text-info mt-1 mb-0">{{ total_appointments }}</h3>
+        </div>
+    </div>
 </div>
 
 <div class="soft-card">
-    <div class="d-flex justify-content-between align-items-center">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
-            <h6 class="fw-bold mb-1">{{ hospital.name if hospital else 'MedGuard Central Hospital' }}</h6>
+            <h6 class="fw-bold mb-1">Registered Doctors & Patients</h6>
             <p class="text-muted small mb-0">
-                Address: {{ hospital.address if hospital else 'Not Set' }} |
-                Emergency: <strong>{{ hospital.phone if hospital else '108' }}</strong> |
-                ICU Available: <strong>{{ hospital.icu_available if hospital else 0 }}</strong>
+                View all registered doctors and patients on the MEDGUARD AI platform.
             </p>
         </div>
-        <a href="{{ url_for('admin.hospital_management') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">Edit Details</a>
+        <a href="{{ url_for('admin.users_page') }}" class="btn btn-primary btn-sm rounded-pill px-3">
+            <i class="bi bi-people me-1"></i> View Users
+        </a>
     </div>
 </div>
 {% endblock %}

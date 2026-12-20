@@ -1,7 +1,7 @@
 from functools import wraps
 from flask import Blueprint, render_template, redirect, url_for, flash
 from flask_login import login_required, current_user
-from models import Patient, Doctor, Appointment, MedicalReport, HospitalDetail
+from models import Patient, Doctor, Appointment, MedicalReport
 
 main_bp = Blueprint('main', __name__)
 
@@ -49,11 +49,9 @@ def admin_dashboard():
     total_patients = Patient.query.count()
     total_doctors = Doctor.query.count()
     total_appointments = Appointment.query.count()
-    hospital = HospitalDetail.query.first()
     return render_template(
         'admin/dashboard.html',
         total_patients=total_patients,
         total_doctors=total_doctors,
-        total_appointments=total_appointments,
-        hospital=hospital
+        total_appointments=total_appointments
     )
