@@ -1,7 +1,7 @@
 import os
 import uuid
 from dotenv import load_dotenv
-from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, send_file
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from pypdf import PdfReader
@@ -107,3 +107,73 @@ def reports_page():
 
     reports = MedicalReport.query.filter_by(patient_id=patient.id).order_by(MedicalReport.uploaded_at.desc()).all()
     return render_template('patient/reports.html', reports=reports)
+
+
+@reports_bp.route('/patient/report-file/<int:report_id>')
+@login_required
+def view_report_file(report_id):
+    patient = current_user.patient_profile
+    if not patient:
+        flash('Only patient accounts can access this file.', 'warning')
+        return redirect(url_for('main.dashboard_redirect'))
+
+    report = MedicalReport.query.get_or_404(report_id)
+    if report.patient_id != patient.id:
+        flash('Unauthorized access.', 'danger')
+        return redirect(url_for('reports.reports_page'))
+
+    raw_path = (report.file_path or '').strip()
+    if not raw_path:
+        flash('No file attached to this report.', 'warning')
+        return redirect(url_for('reports.reports_page'))
+
+    filename = os.path.basename(raw_path.replace('\\', '/'))
+    candidates = [
+        raw_path,
+        os.path.join(current_app.config.get('UPLOAD_FOLDER', 'uploads'), filename),
+        os.path.join(os.getcwd(), raw_path.lstrip('/\\')),
+        os.path.join(os.getcwd(), 'uploads', filename),
+        os.path.join(os.getcwd(), 'static', 'uploads', filename),
+    ]
+    found_path = next((p for p in candidates if os.path.isfile(p)), None)
+    if not found_path:
+        flash('Report file not found on server.', 'danger')
+        return redirect(url_for('reports.reports_page'))
+
+    as_download = request.args.get('download') == '1'
+    return send_file(found_path, as_attachment=as_download)
+
+
+@reports_bp.route('/patient/delete-report/<int:report_id>', methods=['POST'])
+@login_required
+def delete_report(report_id):
+    patient = current_user.patient_profile
+    if not patient:
+        flash('Only patient accounts can delete reports.', 'warning')
+        return redirect(url_for('main.dashboard_redirect'))
+
+    report = MedicalReport.query.get_or_404(report_id)
+    if report.patient_id != patient.id:
+        flash('Unauthorized action.', 'danger')
+        return redirect(url_for('reports.reports_page'))
+
+    raw_path = (report.file_path or '').strip()
+    if raw_path:
+        filename = os.path.basename(raw_path.replace('\\', '/'))
+        for p in [
+            raw_path,
+            os.path.join(current_app.config.get('UPLOAD_FOLDER', 'uploads'), filename),
+            os.path.join(os.getcwd(), raw_path.lstrip('/\\')),
+            os.path.join(os.getcwd(), 'uploads', filename),
+            os.path.join(os.getcwd(), 'static', 'uploads', filename),
+        ]:
+            if os.path.isfile(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+
+    db.session.delete(report)
+    db.session.commit()
+    flash('Report deleted successfully.', 'success')
+    return redirect(url_for('reports.reports_page'))
