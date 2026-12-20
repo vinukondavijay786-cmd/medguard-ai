@@ -96,6 +96,31 @@ def reports_page():
     return render_template('doctor/reports.html', reports=reports)
 
 
+@doctor_bp.route('/report-file/<int:report_id>')
+@login_required
+def view_report_file(report_id):
+    if not is_doctor():
+        flash('Access restricted to doctors only.', 'danger')
+        return redirect(url_for('main.dashboard_redirect'))
+
+    report = MedicalReport.query.get_or_404(report_id)
+    raw_path = (report.file_path or '').strip()
+    if not raw_path:
+        flash('No file attached to this report.', 'warning')
+        return redirect(url_for('doctor.reports_page'))
+
+    file_path = os.path.normpath(raw_path)
+    if not os.path.isabs(file_path):
+        file_path = os.path.join(os.getcwd(), file_path.lstrip('/\\'))
+
+    if not os.path.exists(file_path):
+        flash('Report file not found on server.', 'danger')
+        return redirect(url_for('doctor.reports_page'))
+
+    as_download = request.args.get('download') == '1'
+    return send_file(file_path, as_attachment=as_download)
+
+
 @doctor_bp.route('/generate-report', methods=['GET', 'POST'])
 @login_required
 def generate_ai_report():
