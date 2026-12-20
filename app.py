@@ -16,7 +16,7 @@ from routes.medicines import medicines_bp
 from routes.voice_sos import voice_sos_bp
 from routes.admin import admin_bp
 from routes.doctor import doctor_bp
-from routes.hospitals import hospitals_bp
+from routes.hospitals import hospitals as hospitals_bp
 
 def seed_medicines():
     if Medicine.query.count() == 0:
