@@ -1,26 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Nearby Hospitals — MEDGUARD AI{% endblock %}
+{% block title %}Nearby Hospitals | MEDGUARD AI{% endblock %}
 {% block page_title %}Nearby Hospitals & Clinics{% endblock %}
 
 {% block sidebar_links %}
-    <a href="{{ url_for('main.dashboard_redirect') }}" class="nav-link-custom">
-        <i class="bi bi-grid"></i> Dashboard
-    </a>
-    <a href="/chat" class="nav-link-custom">
-        <i class="bi bi-robot"></i> AI Health Chat
-    </a>
-    <a href="/reports" class="nav-link-custom">
-        <i class="bi bi-file-earmark-medical"></i> Medical Reports
-    </a>
-    <a href="/medicines" class="nav-link-custom">
-        <i class="bi bi-capsule"></i> Medicines
-    </a>
-    <a href="/appointments" class="nav-link-custom">
-        <i class="bi bi-calendar-check"></i> Appointments
-    </a>
-    <a href="/voice_sos" class="nav-link-custom text-danger">
-        <i class="bi bi-exclamation-triangle"></i> Voice SOS
-    </a>
+<a href="{{ url_for('main.patient_dashboard') }}" class="nav-link-custom"><i class="bi bi-grid"></i> Dashboard</a>
+<a href="{{ url_for('chat.chatbot_page') }}" class="nav-link-custom"><i class="bi bi-chat-dots"></i> AI Chatbot</a>
+<a href="{{ url_for('reports.reports_page') }}" class="nav-link-custom"><i class="bi bi-file-earmark-medical"></i> Report Analyzer</a>
+<a href="{{ url_for('appointments.patient_appointments') }}" class="nav-link-custom"><i class="bi bi-calendar-check"></i> Appointments</a>
+<a href="{{ url_for('medicines.medicines_page') }}" class="nav-link-custom"><i class="bi bi-capsule"></i> Medicines</a>
+<a href="{{ url_for('voice_sos.voice_page') }}" class="nav-link-custom"><i class="bi bi-mic"></i> Voice Assistant</a>
+<a href="{{ url_for('voice_sos.emergency_page') }}" class="nav-link-custom"><i class="bi bi-exclamation-triangle text-danger"></i> Emergency SOS</a>
 {% endblock %}
 
 {% block content %}
