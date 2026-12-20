@@ -17,7 +17,7 @@
 
 <style>
   .hospitals-header {
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.94);
     border: 1px solid #dbeafe;
     border-radius: 18px;
     padding: 18px 22px;
@@ -66,35 +66,54 @@
   }
 </style>
 
-<div class="hospitals-header d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
-  <div>
-    <h5 class="fw-bold mb-1 text-primary">
-      <i class="bi bi-hospital me-1"></i> Nearby Hospitals & Clinics
-    </h5>
-    <p class="text-muted small mb-0" id="status-text">
-      Scanning nearby hospitals automatically...
-    </p>
+<div class="hospitals-header mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+      <h5 class="fw-bold mb-1 text-primary">
+        <i class="bi bi-hospital me-1"></i> Nearby Hospitals & Clinics
+      </h5>
+      <p class="text-muted small mb-0" id="status-text">
+        Detecting your location...
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button id="locate-btn" class="btn btn-primary btn-sm fw-semibold px-3" onclick="findHospitals()">
+        <i class="bi bi-geo-alt-fill me-1"></i> Use My Location
+      </button>
+      <a href="tel:108" class="btn btn-danger btn-sm fw-semibold px-3">
+        <i class="bi bi-telephone-fill me-1"></i> Call 108
+      </a>
+    </div>
   </div>
-  <div class="d-flex flex-wrap gap-2">
-    <button id="locate-btn" class="btn btn-primary btn-sm fw-semibold px-3" onclick="findHospitals()">
-      <i class="bi bi-geo-alt-fill me-1"></i> Use My Location
-    </button>
-    <a href="tel:108" class="btn btn-danger btn-sm fw-semibold px-3">
-      <i class="bi bi-telephone-fill me-1"></i> Call 108
-    </a>
-  </div>
+
+  <!-- Manual Area / City Search -->
+  <form class="row g-2" onsubmit="searchByCity(event)">
+    <div class="col-md-9">
+      <input
+        type="text"
+        id="city-input"
+        class="form-control form-control-sm"
+        placeholder="Type your area or city (e.g., Kakinada, Korangi, Peddapuram, Rajahmundry)..."
+      />
+    </div>
+    <div class="col-md-3 d-grid">
+      <button type="submit" class="btn btn-outline-primary btn-sm fw-semibold">
+        <i class="bi bi-search me-1"></i> Search Area
+      </button>
+    </div>
+  </form>
 </div>
 
 <!-- Filter Pills -->
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
   <div class="d-flex flex-wrap gap-2">
-    <button class="btn btn-sm btn-outline-primary filter-btn active" onclick="filterFacilities('all', this)">All Facilities</button>
-    <button class="btn btn-sm btn-outline-primary filter-btn" onclick="filterFacilities('hospital', this)">Hospitals</button>
+    <button class="btn btn-sm btn-outline-primary filter-btn active" onclick="filterFacilities('hospital', this)">Hospitals</button>
     <button class="btn btn-sm btn-outline-primary filter-btn" onclick="filterFacilities('clinic', this)">Clinics / PHCs</button>
     <button class="btn btn-sm btn-outline-primary filter-btn" onclick="filterFacilities('pharmacy', this)">Pharmacies</button>
+    <button class="btn btn-sm btn-outline-primary filter-btn" onclick="filterFacilities('all', this)">All Named</button>
     <button class="btn btn-sm btn-outline-danger filter-btn" onclick="filterFacilities('emergency', this)">24/7 Emergency</button>
   </div>
-  <small class="text-muted">Radius: 10 km • Free OpenStreetMap Data</small>
+  <small class="text-muted">Radius: 8 km • Named Places Only</small>
 </div>
 
 <div class="row g-4">
@@ -118,6 +137,7 @@
   let userLng = 82.2475;
   let allPlaces = [];
   let markerMap = {};
+  let activeFilter = "hospital";
 
   const map = L.map("hospital-map").setView([userLat, userLng], 12);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -149,11 +169,11 @@
     const status = document.getElementById("status-text");
     const btn = document.getElementById("locate-btn");
     btn.disabled = true;
-    status.innerText = "Getting your GPS location...";
+    status.innerText = "Getting fresh GPS location...";
 
     if (!navigator.geolocation) {
-      status.innerText = "Showing hospitals around Kakinada.";
-      fetchOverpass(userLat, userLng);
+      status.innerText = "GPS not supported — showing Kakinada area. Use Search Area above.";
+      fetchOverpass(userLat, userLng, "Kakinada (default)");
       btn.disabled = false;
       return;
     }
@@ -162,31 +182,55 @@
       (pos) => {
         userLat = pos.coords.latitude;
         userLng = pos.coords.longitude;
-        status.innerText = "Scanning real hospitals within 10 km...";
-        fetchOverpass(userLat, userLng);
+        status.innerText = `GPS updated (${userLat.toFixed(4)}, ${userLng.toFixed(4)}). Scanning hospitals...`;
+        fetchOverpass(userLat, userLng, "Your Current Location");
         btn.disabled = false;
       },
-      () => {
-        status.innerText = "Location denied — showing hospitals around Kakinada.";
-        fetchOverpass(userLat, userLng);
+      (err) => {
+        status.innerText = "GPS permission denied or weak — type your area in Search Area above.";
+        fetchOverpass(userLat, userLng, "Kakinada (default)");
         btn.disabled = false;
       },
-      { enableHighAccuracy: true, timeout: 6000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   }
 
-  async function fetchOverpass(lat, lng) {
+  async function searchByCity(e) {
+    e.preventDefault();
+    const query = document.getElementById("city-input").value.trim();
+    const status = document.getElementById("status-text");
+    if (!query) return;
+
+    status.innerText = `Searching location "${query}"...`;
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query + ", India")}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data.length) {
+        status.innerText = `Location "${query}" not found. Try a nearby town/city name.`;
+        return;
+      }
+      userLat = parseFloat(data[0].lat);
+      userLng = parseFloat(data[0].lon);
+      fetchOverpass(userLat, userLng, data[0].display_name.split(",")[0]);
+    } catch (err) {
+      status.innerText = "Could not search location right now. Please try again.";
+    }
+  }
+
+  async function fetchOverpass(lat, lng, label) {
     const status = document.getElementById("status-text");
     const container = document.getElementById("hospital-list");
+    container.innerHTML = `<div class="hospital-card text-center py-4">Scanning real hospitals near <strong>${escapeHtml(label)}</strong>...</div>`;
 
-    const radius = 10000;
+    const radius = 8000; // 8 km
     const query = `
       [out:json][timeout:15];
       (
-        node["amenity"~"hospital|clinic|pharmacy"](around:${radius},${lat},${lng});
-        way["amenity"~"hospital|clinic|pharmacy"](around:${radius},${lat},${lng});
+        node["amenity"~"hospital|clinic|pharmacy"]["name"](around:${radius},${lat},${lng});
+        way["amenity"~"hospital|clinic|pharmacy"]["name"](around:${radius},${lat},${lng});
       );
-      out center 25;
+      out center 40;
     `;
 
     map.setView([lat, lng], 13);
@@ -196,7 +240,7 @@
       color: "#ffffff",
       fillColor: "#2563eb",
       fillOpacity: 1
-    }).addTo(markersLayer).bindPopup("<strong>You are here</strong>");
+    }).addTo(markersLayer).bindPopup(`<strong>${escapeHtml(label)}</strong>`).openPopup();
 
     try {
       const res = await fetch("https://overpass-api.de/api/interpreter", {
@@ -207,35 +251,44 @@
       if (!res.ok) throw new Error("Server busy");
       const data = await res.json();
 
+      // Remove duplicates by name + keep only named real places
+      const seen = new Set();
       allPlaces = (data.elements || [])
         .map((el) => {
           const pLat = el.lat || (el.center && el.center.lat);
           const pLng = el.lon || (el.center && el.center.lon);
           const tags = el.tags || {};
+          const name = (tags.name || "").trim();
           const type = tags.amenity || "hospital";
           return {
             id: `${el.type}_${el.id}`,
-            name: tags.name || (type === "pharmacy" ? "Local Pharmacy" : "Healthcare Center"),
+            name,
             type,
             lat: pLat,
             lng: pLng,
             phone: tags.phone || tags["contact:phone"] || "",
-            address: tags["addr:full"] || tags["addr:street"] || "",
+            address: tags["addr:full"] || tags["addr:street"] || tags["addr:suburb"] || "",
             emergency: tags.emergency === "yes",
             dist: calcDistanceKm(lat, lng, pLat, pLng)
           };
         })
-        .filter((p) => p.lat && p.lng)
+        .filter((p) => {
+          if (!p.lat || !p.lng || !p.name) return false;
+          const key = p.name.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
         .sort((a, b) => parseFloat(a.dist) - parseFloat(b.dist));
 
-      status.innerText = `Found ${allPlaces.length} real facilities within 10 km.`;
-      renderPlaces(allPlaces);
+      status.innerText = `Found ${allPlaces.length} named facilities near ${label}.`;
+      applyFilter(activeFilter);
     } catch (err) {
       status.innerText = "Map server busy — please click Try Again.";
       container.innerHTML = `
         <div class="hospital-card text-center py-4">
           <p class="mb-2 text-danger fw-semibold">Live map server is busy right now.</p>
-          <button class="btn btn-sm btn-primary" onclick="fetchOverpass(userLat, userLng)">Try Again</button>
+          <button class="btn btn-sm btn-primary" onclick="fetchOverpass(userLat, userLng, '${escapeHtml(label)}')">Try Again</button>
         </div>
       `;
     }
@@ -244,6 +297,11 @@
   function filterFacilities(type, btnEl) {
     document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
     btnEl.classList.add("active");
+    activeFilter = type;
+    applyFilter(type);
+  }
+
+  function applyFilter(type) {
     if (type === "all") renderPlaces(allPlaces);
     else if (type === "emergency") renderPlaces(allPlaces.filter((p) => p.emergency));
     else renderPlaces(allPlaces.filter((p) => p.type === type));
@@ -267,10 +325,13 @@
       color: "#ffffff",
       fillColor: "#2563eb",
       fillOpacity: 1
-    }).addTo(markersLayer).bindPopup("<strong>You are here</strong>");
+    }).addTo(markersLayer).bindPopup("<strong>Selected Location</strong>");
 
     if (!list.length) {
-      container.innerHTML = `<div class="hospital-card text-center py-4">No facilities found for this filter.</div>`;
+      container.innerHTML = `
+        <div class="hospital-card text-center py-4">
+          No named ${activeFilter === "all" ? "facilities" : activeFilter + "s"} found within 8 km. Try clicking <strong>All Named</strong> or search a nearby city.
+        </div>`;
       return;
     }
 
@@ -312,8 +373,9 @@
     }).join("");
   }
 
+  // Page open avvagane fresh GPS attempt cheyadam
   window.addEventListener("DOMContentLoaded", () => {
-    fetchOverpass(userLat, userLng);
+    findHospitals();
   });
 </script>
 {% endblock %}
