@@ -7,9 +7,9 @@ admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 def is_admin():
     return current_user.is_authenticated and current_user.role == 'admin'
 
-@admin_bp.route('/users')
+@admin_bp.route('/doctors')
 @login_required
-def users_page():
+def doctors_page():
     if not is_admin():
         flash('Access restricted to administrators only.', 'danger')
         return redirect(url_for('main.dashboard_redirect'))
@@ -19,9 +19,18 @@ def users_page():
         .order_by(User.id.desc())
         .all()
     )
+    return render_template('admin/doctors.html', doctors=doctors)
+
+@admin_bp.route('/patients')
+@login_required
+def patients_page():
+    if not is_admin():
+        flash('Access restricted to administrators only.', 'danger')
+        return redirect(url_for('main.dashboard_redirect'))
+
     patients = (
         User.query.filter_by(role='patient')
         .order_by(User.id.desc())
         .all()
     )
-    return render_template('admin/users.html', doctors=doctors, patients=patients)
+    return render_template('admin/patients.html', patients=patients)

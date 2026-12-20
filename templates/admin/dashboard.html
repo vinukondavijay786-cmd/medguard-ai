@@ -4,7 +4,8 @@
 
 {% block sidebar_links %}
 <a href="{{ url_for('main.admin_dashboard') }}" class="nav-link-custom active"><i class="bi bi-grid"></i> Overview</a>
-<a href="{{ url_for('admin.users_page') }}" class="nav-link-custom"><i class="bi bi-people"></i> Registered Users</a>
+<a href="{{ url_for('admin.doctors_page') }}" class="nav-link-custom"><i class="bi bi-heart-pulse"></i> Doctors</a>
+<a href="{{ url_for('admin.patients_page') }}" class="nav-link-custom"><i class="bi bi-people"></i> Patients</a>
 {% endblock %}
 
 {% block content %}
@@ -29,17 +30,24 @@
     </div>
 </div>
 
-<div class="soft-card">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div>
-            <h6 class="fw-bold mb-1">Registered Doctors & Patients</h6>
-            <p class="text-muted small mb-0">
-                View all registered doctors and patients on the MEDGUARD AI platform.
-            </p>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="soft-card">
+            <h6 class="fw-bold mb-1"><i class="bi bi-heart-pulse text-primary me-1"></i> Registered Doctors</h6>
+            <p class="text-muted small mb-3">View all doctors registered on MEDGUARD AI.</p>
+            <a href="{{ url_for('admin.doctors_page') }}" class="btn btn-primary btn-sm rounded-pill px-3">
+                View Doctors
+            </a>
         </div>
-        <a href="{{ url_for('admin.users_page') }}" class="btn btn-primary btn-sm rounded-pill px-3">
-            <i class="bi bi-people me-1"></i> View Users
-        </a>
+    </div>
+    <div class="col-md-6">
+        <div class="soft-card">
+            <h6 class="fw-bold mb-1"><i class="bi bi-people text-success me-1"></i> Registered Patients</h6>
+            <p class="text-muted small mb-3">View all patients registered on MEDGUARD AI.</p>
+            <a href="{{ url_for('admin.patients_page') }}" class="btn btn-success btn-sm rounded-pill px-3">
+                View Patients
+            </a>
+        </div>
     </div>
 </div>
 {% endblock %}
