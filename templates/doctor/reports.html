@@ -11,7 +11,13 @@
 
 {% block content %}
 <div class="soft-card">
-    <h6 class="fw-bold mb-3">Uploaded Reports of Assigned Patients ({{ reports|length }})</h6>
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h6 class="fw-bold mb-0">Uploaded Reports of Assigned Patients ({{ reports|length }})</h6>
+        <a href="{{ url_for('doctor.generate_ai_report') }}" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
+            <i class="bi bi-stars me-1"></i> Generate AI Report (PDF)
+        </a>
+    </div>
+
     {% if reports %}
         {% for report in reports %}
         <div class="p-3 rounded-4 border mb-3" style="background: #f8fbff;">

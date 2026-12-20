@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Generate AI Report | MEDGUARD AI{% endblock %}
+{% block page_title %}AI Clinical Report Generator{% endblock %}
+
+{% block sidebar_links %}
+<a href="{{ url_for('main.doctor_dashboard') }}" class="nav-link-custom"><i class="bi bi-grid"></i> Dashboard</a>
+<a href="{{ url_for('doctor.appointments_page') }}" class="nav-link-custom"><i class="bi bi-calendar-check"></i> Appointments</a>
+<a href="{{ url_for('doctor.patients_page') }}" class="nav-link-custom"><i class="bi bi-people"></i> Patient Records</a>
+<a href="{{ url_for('doctor.reports_page') }}" class="nav-link-custom active"><i class="bi bi-file-earmark-text"></i> Report Viewer</a>
+{% endblock %}
+
+{% block content %}
+<div class="soft-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h6 class="fw-bold mb-0">Generate Clinical Report (PDF)</h6>
+            <small class="text-muted">Enter patient vitals & consultation notes — AI formats and downloads a clean clinical PDF.</small>
+        </div>
+        <a href="{{ url_for('doctor.reports_page') }}" class="btn btn-light border btn-sm rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Back to Reports
+        </a>
+    </div>
+
+    <form method="POST">
+        <div class="row g-3">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Patient Name *</label>
+                <input type="text" name="patient_name" class="form-control" placeholder="e.g., Alex Morgan" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Age *</label>
+                <input type="number" name="age" class="form-control" placeholder="e.g., 32" required />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Record ID (optional)</label>
+                <input type="text" name="record_id" class="form-control" placeholder="e.g., SAMPLE-001" />
+            </div>
+
+            <div class="col-12">
+                <label class="form-label small fw-semibold">Reason for Visit *</label>
+                <input type="text" name="reason" class="form-control" placeholder="e.g., Routine follow-up for intermittent headache over the past week." required />
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Blood Pressure (mmHg)</label>
+                <input type="text" name="bp" class="form-control" placeholder="118/76" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Pulse (bpm)</label>
+                <input type="text" name="pulse" class="form-control" placeholder="72" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Temperature (°C)</label>
+                <input type="text" name="temp" class="form-control" placeholder="36.8" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Oxygen Saturation (%)</label>
+                <input type="text" name="spo2" class="form-control" placeholder="99" />
+            </div>
+
+            <div class="col-12">
+                <label class="form-label small fw-semibold">Doctor's Notes / Clinical Observations *</label>
+                <textarea name="notes" class="form-control" rows="4" placeholder="e.g., Alert and oriented. No focal neurological findings. Advised hydration, sleep, and symptom tracking." required></textarea>
+            </div>
+
+            <div class="col-12 d-flex justify-content-end mt-3">
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Generate & Download PDF Report
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

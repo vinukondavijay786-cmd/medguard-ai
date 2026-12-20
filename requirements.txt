@@ -8,3 +8,4 @@ Werkzeug
 gunicorn
 pillow
 google-generativeai
+reportlab
