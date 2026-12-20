@@ -194,10 +194,12 @@
 
         <div class="flex-grow-1">
             {% block sidebar_links %}{% endblock %}
+            {% if current_user.role == 'patient' %}
             <a href="{{ url_for('hospitals.nearby_hospitals') }}"
                class="nav-link-custom {% if request.endpoint == 'hospitals.nearby_hospitals' %}active{% endif %}">
                 <i class="bi bi-hospital"></i> Nearby Hospitals
             </a>
+            {% endif %}
         </div>
 
         <a href="{{ url_for('auth.logout') }}" class="nav-link-custom logout-link">
