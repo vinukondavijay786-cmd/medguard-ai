@@ -16,7 +16,8 @@ from routes.medicines import medicines_bp
 from routes.voice_sos import voice_sos_bp
 from routes.admin import admin_bp
 from routes.doctor import doctor_bp
-from routes.hospitals import hospitals as hospitals_bp
+from routes.hospitals import hospitals_bp
+
 
 def seed_medicines():
     if Medicine.query.count() == 0:
@@ -45,6 +46,7 @@ def seed_medicines():
         ]
         db.session.add_all(samples)
         db.session.commit()
+
 
 def create_app():
     app = Flask(__name__)
@@ -88,6 +90,7 @@ def create_app():
         return redirect(url_for('auth.login'))
 
     return app
+
 
 # Exposed at top level for Gunicorn on Render
 app = create_app()
